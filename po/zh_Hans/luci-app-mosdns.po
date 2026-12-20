@@ -1,0 +1,1628 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: luci-app-mosdns\n"
+"Language: zh_Hans\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:218
+msgid "%d inline entries, %d files%s"
+msgstr "%d 条内联记录，%d 个文件%s"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:62
+msgid "%d lines extracted"
+msgstr "已提取 %d 行"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:60
+msgid "%s updated: %s bytes, %s categories"
+msgstr "%s 已更新：%s 字节，%s 个分类"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:222
+msgid "%s: %d/%d servers reachable"
+msgstr "%s：%d/%d 个服务器可达"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:191
+msgid "A newer mosdns core is available."
+msgstr "发现可用的新版本 mosdns 核心。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:182
+msgid "A sequence evaluates steps by ascending order. All match expressions of a step must be true; a plain executable continues, accept/reject return. goto/jump change the chain."
+msgstr "sequence 按 order 升序执行步骤。步骤的所有匹配条件都必须为真；普通可执行项继续，accept/reject 结束。goto/jump 改变执行链。"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:173
+msgid "API listen: %s · Log file: %s · Cache: %s"
+msgstr "API 监听：%s · 日志文件：%s · 缓存：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:89
+msgid "API/metrics listen"
+msgstr "API/metrics 监听地址"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Actions"
+msgstr "操作"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:149
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:187
+msgid "Add fallback"
+msgstr "添加 fallback"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:114
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:186
+msgid "Add listener"
+msgstr "添加监听器"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:61
+#: htdocs/luci-static/resources/view/mosdns/rules.js:176
+msgid "Add rule set"
+msgstr "添加规则集"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:57
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:185
+msgid "Add sequence"
+msgstr "添加 sequence"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:226
+msgid "Add server"
+msgstr "添加服务器"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:81
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:203
+msgid "Add step"
+msgstr "添加步骤"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:72
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:165
+msgid "Add upstream group"
+msgstr "添加上游组"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:140
+msgid "Add upstream server"
+msgstr "添加上游服务器"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:127
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Address"
+msgstr "地址"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:32
+msgid "All (geosite + geoip)"
+msgstr "全部（geosite + geoip）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:180
+msgid "All groups"
+msgstr "所有组"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:26
+msgid "All levels"
+msgstr "所有级别"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:154
+msgid "Always standby"
+msgstr "始终待命"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:110
+msgid "Append"
+msgstr "追加"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:188
+#: htdocs/luci-static/resources/view/mosdns/rules.js:179
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:166
+msgid "Apply"
+msgstr "应用"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:361
+msgid "Apply current UCI"
+msgstr "应用当前 UCI"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:189
+#: htdocs/luci-static/resources/view/mosdns/rules.js:180
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:167
+msgid "Apply current configuration and restart mosdns?"
+msgstr "应用当前配置并重启 mosdns？"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:347
+msgid "Apply failed: %s"
+msgstr "应用失败：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:192
+msgid "Apply preset"
+msgstr "应用模板"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:148
+msgid "Apply preset: %s"
+msgstr "应用模板：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:201
+msgid "Auto steps"
+msgstr "自动步骤"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:60
+msgid "Auto-inject built-in steps (query log, ECS, hosts, cache, TTL)"
+msgstr "自动注入内置步骤（查询日志、ECS、hosts、缓存、TTL）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:138
+msgid "Automatic update"
+msgstr "自动更新"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:59
+msgid "Autostart updated"
+msgstr "开机自启已更新"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+msgid "Autostart: %s"
+msgstr "开机自启：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:130
+#: htdocs/luci-static/resources/view/mosdns/overview.js:161
+msgid "Avg latency"
+msgstr "平均延迟"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:85
+msgid "Backup restored"
+msgstr "备份已恢复"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:391
+msgid "Backups and rollback"
+msgstr "备份与回滚"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:210
+msgid "Batch add"
+msgstr "批量添加"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:77
+msgid "Batch add to %s"
+msgstr "批量添加到 %s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:211
+msgid "Batch remove"
+msgstr "批量移除"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:77
+msgid "Batch remove from %s"
+msgstr "从 %s 批量移除"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:68
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:136
+msgid "Bind to device"
+msgstr "绑定网卡"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:137
+msgid "Bootstrap DNS"
+msgstr "Bootstrap DNS"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:69
+msgid "Bootstrap DNS (optional)"
+msgstr "Bootstrap DNS（可选）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:70
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:138
+msgid "Bootstrap IP version"
+msgstr "Bootstrap IP 版本"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:207
+msgid "Cache"
+msgstr "缓存"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:93
+msgid "Cache and TTL"
+msgstr "缓存与 TTL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:160
+msgid "Cache entries"
+msgstr "缓存条数"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:211
+msgid "Cache flushed"
+msgstr "缓存已清空"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:159
+msgid "Cache hit rate"
+msgstr "缓存命中率"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:105
+msgid "Cache size"
+msgstr "缓存大小"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:39
+#: htdocs/luci-static/resources/view/mosdns/rules.js:33
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:28
+msgid "Cancel"
+msgstr "取消"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:109
+msgid "Categories"
+msgstr "分类"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:43
+msgid "Categories can only be used with a single kind"
+msgstr "categories 只能与单一 kind 一起使用"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:37
+msgid "Categories to extract (optional)"
+msgstr "要提取的分类（可选）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:91
+msgid "Categories: %s"
+msgstr "分类：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:134
+msgid "Category"
+msgstr "分类"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:163
+msgid "Changes are saved to UCI only. Use Apply to regenerate YAML and restart mosdns."
+msgstr "更改只保存到 UCI。使用“应用”生成 YAML 并重启 mosdns。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+msgid "Clamp range"
+msgstr "范围限制"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:82
+msgid "Clear"
+msgstr "清空"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:123
+msgid "Client IP header (DoH, optional)"
+msgstr "客户端 IP 头（DoH，可选）"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:215
+#: htdocs/luci-static/resources/view/mosdns/rules.js:102
+msgid "Close"
+msgstr "关闭"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Completed"
+msgstr "已完成"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:65
+msgid "Concurrent queries"
+msgstr "并发查询数"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:233
+msgid "Concurrent: %s; description: %s"
+msgstr "并发：%s；描述：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:363
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:190
+#: htdocs/luci-static/resources/view/mosdns/rules.js:181
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:168
+msgid "Configuration applied"
+msgstr "配置已应用"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:70
+#: htdocs/luci-static/resources/view/mosdns/overview.js:164
+msgid "Configuration error: %s"
+msgstr "配置错误：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:370
+#: htdocs/luci-static/resources/view/mosdns/overview.js:64
+msgid "Configuration is valid"
+msgstr "配置有效"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:366
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:171
+msgid "Configuration reloaded"
+msgstr "配置已重新加载"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:166
+msgid "Configuration valid · %s listeners, %s upstream groups, %s rule sets, %s steps"
+msgstr "配置有效 · %s 个监听器，%s 个上游组，%s 个规则集，%s 个步骤"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:179
+msgid "Connectivity test"
+msgstr "连通性测试"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:118
+msgid "Content"
+msgstr "内容"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:159
+msgid "Core download URLs (one per line)"
+msgstr "核心下载链接（每行一个）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:330
+msgid "Core settings save failed"
+msgstr "核心设置保存失败"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:146
+msgid "Core update"
+msgstr "核心升级"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:181
+#: htdocs/luci-static/resources/view/mosdns/config.js:207
+msgid "Core update failed: %s"
+msgstr "核心升级失败：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:215
+msgid "Core update started"
+msgstr "核心升级已启动"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:175
+msgid "Core update status"
+msgstr "核心升级状态"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:131
+msgid "Create rule set from geo category"
+msgstr "从 geo 分类创建规则集"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:178
+msgid "Create set from geo"
+msgstr "从 geo 创建规则集"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:36
+msgid "Custom URL"
+msgstr "自定义 URL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:223
+msgid "DNS query test"
+msgstr "DNS 查询测试"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:142
+msgid "Daily"
+msgstr "每天"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:133
+msgid "Data kind"
+msgstr "数据类型"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:219
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:241
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:269
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:295
+#: htdocs/luci-static/resources/view/mosdns/rules.js:213
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:245
+msgid "Delete"
+msgstr "删除"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:83
+msgid "Delete all lines of the service log file?"
+msgstr "删除服务日志文件中的所有内容？"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:296
+msgid "Delete fallback %s?"
+msgstr "删除 fallback %s？"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:227
+msgid "Delete group"
+msgstr "删除组"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:228
+msgid "Delete group %s and all its servers?"
+msgstr "删除组 %s 及其所有服务器？"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:270
+msgid "Delete listener %s?"
+msgstr "删除监听器 %s？"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:214
+msgid "Delete rule set %s? References to it in other steps/files will break."
+msgstr "删除规则集 %s？其他步骤/文件中的引用将失效。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:220
+msgid "Delete sequence %s and its steps?"
+msgstr "删除 sequence %s 及其步骤？"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:246
+msgid "Delete server %s?"
+msgstr "删除服务器 %s？"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:242
+msgid "Delete step %s?"
+msgstr "删除步骤 %s？"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:221
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:243
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:271
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:297
+#: htdocs/luci-static/resources/view/mosdns/rules.js:215
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:229
+msgid "Deleted"
+msgstr "已删除"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:260
+msgid "Deploy the mosdns MCP tool declaration and hints to /usr/share/mcp when enabled. Requires mcpd (mcp-hints-core is optional for shared hints/ACL); toggling does not restart mosdns."
+msgstr "启用时将 mosdns 的 MCP 工具声明与 hints 部署到 /usr/share/mcp。需已安装 mcpd（mcp-hints-core 可选，提供公共 hints/ACL）；切换不会重启 mosdns。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:61
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:88
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:126
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:156
+#: htdocs/luci-static/resources/view/mosdns/rules.js:57
+#: htdocs/luci-static/resources/view/mosdns/rules.js:117
+msgid "Description"
+msgstr "描述"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Detail"
+msgstr "详情"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:128
+msgid "Dial address"
+msgstr "拨号地址"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:58
+msgid "Disable autostart"
+msgstr "禁用开机自启"
+
+#: htdocs/luci-static/resources/mosdns/common.js:79
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:200
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:232
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:266
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:292
+msgid "Disabled"
+msgstr "已禁用"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:225
+#: htdocs/luci-static/resources/view/mosdns/rules.js:48
+#: htdocs/luci-static/resources/view/mosdns/rules.js:109
+#: htdocs/luci-static/resources/view/mosdns/rules.js:207
+msgid "Domain"
+msgstr "域名"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:152
+msgid "Domestic upstream group"
+msgstr "国内上游组"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:95
+msgid "Download"
+msgstr "下载"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:31
+msgid "Download / update data"
+msgstr "下载/更新数据"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:44
+msgid "Download and replace the current geo data? The previous file is backed up for rollback."
+msgstr "下载并替换当前 geo 数据？旧文件会备份以便回滚。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Downloading"
+msgstr "下载中"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:45
+msgid "Downloading and validating, this may take a while..."
+msgstr "正在下载和校验，可能需要一会儿……"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:70
+msgid "Downloads are validated as geo data before replacing the existing file. A copy of the old file is kept in /etc/mosdns/backups."
+msgstr "下载内容会先校验为 geo 数据再替换现有文件。旧文件副本保存在 /etc/mosdns/backups。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:106
+msgid "Dump file (optional)"
+msgstr "转储文件（可选）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:107
+msgid "Dump interval (s)"
+msgstr "转储间隔（秒）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:113
+msgid "ECS"
+msgstr "ECS"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:204
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:240
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:268
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:294
+#: htdocs/luci-static/resources/view/mosdns/rules.js:209
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:225
+msgid "Edit"
+msgstr "编辑"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:149
+msgid "Edit fallback: %s"
+msgstr "编辑 fallback：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:114
+msgid "Edit listener: %s"
+msgstr "编辑监听器：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:61
+msgid "Edit rule set: %s"
+msgstr "编辑规则集：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:57
+msgid "Edit sequence: %s"
+msgstr "编辑 sequence：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:81
+msgid "Edit step: %s"
+msgstr "编辑步骤：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:72
+msgid "Edit upstream group: %s"
+msgstr "编辑上游组：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:140
+msgid "Edit upstream server: %s"
+msgstr "编辑上游服务器：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:387
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:205
+msgid "Effective YAML"
+msgstr "生效 YAML"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:213
+msgid "Effective YAML for sequence %s"
+msgstr "sequence %s 的生效 YAML"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Enable ECS"
+msgstr "启用 ECS"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:261
+msgid "Enable MCP integration"
+msgstr "启用 MCP 集成"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:58
+msgid "Enable autostart"
+msgstr "启用开机自启"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:105
+msgid "Enable cache"
+msgstr "启用缓存"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Enable geo"
+msgstr "启用 geo"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:130
+msgid "Enable hosts"
+msgstr "启用 hosts"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:143
+msgid "Enable schedule"
+msgstr "启用计划任务"
+
+#: htdocs/luci-static/resources/mosdns/common.js:79
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:59
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:87
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:125
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:155
+msgid "Enabled"
+msgstr "已启用"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:131
+msgid "Entries (one per line)"
+msgstr "条目（每行一条）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:95
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Entry"
+msgstr "入口"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:119
+msgid "Entry (sequence tag)"
+msgstr "入口（sequence 标签）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Errors"
+msgstr "错误"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:84
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Exec"
+msgstr "执行"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:94
+msgid "Exec is required"
+msgstr "Exec 为必填项"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:71
+#: htdocs/luci-static/resources/view/mosdns/rules.js:212
+msgid "Export"
+msgstr "导出"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:73
+msgid "Export failed"
+msgstr "导出失败"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:92
+msgid "Export rule set: %s"
+msgstr "导出规则集：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:79
+msgid "Export was truncated to the last 1 MiB."
+msgstr "导出内容已截断为最后 1 MiB。"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:58
+msgid "Expressions"
+msgstr "表达式"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:122
+msgid "Extract"
+msgstr "提取"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:123
+msgid "Extracted %s"
+msgstr "已提取 %s"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:98
+msgid "Extracted files"
+msgstr "已提取文件"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:207
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:195
+msgid "Failed"
+msgstr "失败"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:38
+msgid "Failed to read log"
+msgstr "读取日志失败"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:285
+msgid "Fallbacks"
+msgstr "Fallback"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:103
+msgid "File"
+msgstr "文件"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:42
+msgid "File: %s · %d matched / %d lines · showing last %d"
+msgstr "文件：%s · 匹配 %d / 共 %d 行 · 显示最后 %d 行"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:59
+msgid "Files"
+msgstr "文件"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:132
+msgid "Files (one path per line)"
+msgstr "文件（每行一个路径）"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:219
+msgid "Files: %s"
+msgstr "文件：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Fixed TTL"
+msgstr "固定 TTL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:209
+msgid "Flush cache"
+msgstr "清空缓存"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:210
+msgid "Flush the mosdns cache now?"
+msgstr "立即清空 mosdns 缓存？"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Forward"
+msgstr "转发"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:115
+msgid "Forward existing ECS"
+msgstr "转发已有 ECS"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:145
+msgid "Frequency"
+msgstr "频率"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:137
+#: htdocs/luci-static/resources/view/mosdns/geo.js:26
+msgid "Geo data"
+msgstr "Geo 数据"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Geoip URL"
+msgstr "Geoip URL"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Geosite URL"
+msgstr "Geosite URL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:124
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Group"
+msgstr "组"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:122
+msgid "HTTP path (DoH)"
+msgstr "HTTP 路径（DoH）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:132
+msgid "HTTP/3"
+msgstr "HTTP/3"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:126
+msgid "Hosts"
+msgstr "Hosts"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:207
+msgid "IP"
+msgstr "IP"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:48
+#: htdocs/luci-static/resources/view/mosdns/rules.js:109
+msgid "IP / CIDR"
+msgstr "IP / CIDR"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "IPv4 mask"
+msgstr "IPv4 掩码"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "IPv6 mask"
+msgstr "IPv6 掩码"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Idle timeout"
+msgstr "空闲超时"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:124
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:130
+msgid "Idle timeout (s)"
+msgstr "空闲超时（秒）"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:113
+#: htdocs/luci-static/resources/view/mosdns/rules.js:177
+msgid "Import rules"
+msgstr "导入规则"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:87
+msgid "Include query summary in logs"
+msgstr "在日志中包含查询摘要"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Installing"
+msgstr "安装中"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:78
+msgid "Items (one per line)"
+msgstr "条目（每行一条）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:35
+#: htdocs/luci-static/resources/view/mosdns/rules.js:55
+msgid "Kind"
+msgstr "类型"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:115
+msgid "Kind (used when creating)"
+msgstr "类型（创建时使用）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Latency"
+msgstr "延迟"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:106
+msgid "Lazy cache TTL (s)"
+msgstr "延迟缓存 TTL（秒）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:33
+msgid "Leave empty to use the URL from configuration"
+msgstr "留空则使用配置中的 URL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Listen"
+msgstr "监听地址"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:117
+msgid "Listen IP"
+msgstr "监听 IP"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:86
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:258
+msgid "Listeners"
+msgstr "监听器"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:189
+msgid "Local core version: %s; online version: %s"
+msgstr "本地核心版本：%s；在线版本：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:85
+msgid "Log cleared"
+msgstr "日志已清空"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Log file"
+msgstr "日志文件"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:43
+msgid "Log file does not exist yet. Make sure main.log_file is set and mosdns is running."
+msgstr "日志文件尚不存在。请确认已设置 main.log_file 且 mosdns 正在运行。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Log level"
+msgstr "日志级别"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:21
+msgid "Logs"
+msgstr "日志"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:22
+msgid "Logs are read from the mosdns log file by the rpcd backend. Query logs are \"query summary\" lines inside the main log. Secrets are redacted before being returned."
+msgstr "日志由 rpcd 后端从 mosdns 日志文件读取。查询日志是主日志中的 \"query summary\" 行。返回前已对敏感信息脱敏。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:257
+msgid "MCP hints directory is missing; hints will not be deployed."
+msgstr "缺少 MCP hints 目录，hints 将不会被部署。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:239
+msgid "MCP integration (optional)"
+msgstr "MCP 集成（可选）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:255
+msgid "MCP integration is disabled (the tool declaration and hints are not active)."
+msgstr "MCP 集成已停用（工具声明与 hints 未生效）。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:251
+msgid "MCP integration is enabled and the tool declaration/hints are deployed."
+msgstr "MCP 集成已启用，工具声明与 hints 已部署。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:253
+msgid "MCP integration is enabled but the deployed files are missing or out of date. Save again to redeploy."
+msgstr "MCP 集成已启用，但部署文件缺失或已过期；再次保存将重新部署。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:338
+msgid "MCP setting update failed"
+msgstr "MCP 开关更新失败"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:258
+msgid "MCP tool declaration is present in /usr/share/mcp/plugins."
+msgstr "MCP 工具声明已存在于 /usr/share/mcp/plugins。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:82
+msgid "Main"
+msgstr "主配置"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:201
+msgid "Manual"
+msgstr "手动"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Matches"
+msgstr "匹配条件"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:85
+msgid "Matches (all must match; prefix ! to negate)"
+msgstr "匹配条件（须全部满足；前缀 ! 表示取反）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Max TTL"
+msgstr "最大 TTL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:50
+msgid "Memory: %s"
+msgstr "内存：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:117
+msgid "Metrics unavailable: %s"
+msgstr "指标不可用：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Min TTL"
+msgstr "最小 TTL"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:81
+msgid "Missing/Invalid"
+msgstr "缺失/无效"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:116
+msgid "Mode"
+msgstr "模式"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:235
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:238
+msgid "Moved"
+msgstr "已移动"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Name"
+msgstr "名称"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:58
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:150
+msgid "Name (UCI section)"
+msgstr "名称（UCI 段）"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:54
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:62
+msgid "Name (UCI section, cannot be changed later)"
+msgstr "名称（UCI 段，之后不可修改）"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:138
+msgid "Name and category are required"
+msgstr "名称和分类为必填项"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:66
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:164
+#: htdocs/luci-static/resources/view/mosdns/rules.js:68
+#: htdocs/luci-static/resources/view/mosdns/rules.js:121
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:80
+msgid "Name is required"
+msgstr "名称为必填项"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:396
+msgid "No YAML backups"
+msgstr "没有 YAML 备份"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:286
+msgid "No fallbacks configured"
+msgstr "未配置 fallback"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:81
+msgid "No items entered"
+msgstr "未输入条目"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:88
+msgid "No listener configured."
+msgstr "未配置监听器。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:259
+msgid "No listeners configured"
+msgstr "未配置监听器"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:44
+msgid "No log lines match the current filter."
+msgstr "没有日志行匹配当前过滤条件。"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:117
+msgid "No matching categories"
+msgstr "没有匹配的分类"
+
+#: htdocs/luci-static/resources/mosdns/common.js:115
+msgid "No response from backend"
+msgstr "后端无响应"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:199
+msgid "No rule sets configured."
+msgstr "未配置规则集。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:195
+msgid "No sequences configured."
+msgstr "未配置 sequence。"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:235
+msgid "No servers in this group"
+msgstr "该组中没有服务器"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:226
+msgid "No steps in this sequence"
+msgstr "该 sequence 没有步骤"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:175
+msgid "No upstream groups configured. Add one to get started."
+msgstr "未配置上游组。请先添加一个。"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:123
+msgid "No upstream metrics yet. Send a DNS query first."
+msgstr "暂无上游指标。请先发送一次 DNS 查询。"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:191
+msgid "No upstream servers to test"
+msgstr "没有可测试的上游服务器"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:195
+msgid "OK"
+msgstr "确定"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+msgid "Off"
+msgstr "关闭"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:76
+msgid "One entry per line"
+msgstr "每行一条"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:51
+msgid "One entry per line, e.g. domain:example.com, suffix:example.org, keyword:ad, regexp:^ad.*, 1.2.3.0/24"
+msgstr "每行一条，例如 domain:example.com、suffix:example.org、keyword:ad、regexp:^ad.*、1.2.3.0/24"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:77
+msgid "One match expression per line, e.g. qname $set_cn_domain"
+msgstr "每行一条匹配表达式，例如 qname $set_cn_domain"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:155
+msgid "Opens the page and checks the latest mosdns version in the background; failures stay silent. URL placeholders: ${arch}, ${Arch}, ${version}, ${latest_ver}."
+msgstr "打开页面时在后台检测 mosdns 最新版本，失败时静默。URL 占位符：${arch}、${Arch}、${version}、${latest_ver}。"
+
+#: htdocs/luci-static/resources/mosdns/common.js:116
+msgid "Operation failed"
+msgstr "操作失败"
+
+#: htdocs/luci-static/resources/mosdns/common.js:28
+msgid "Operation failed: %s"
+msgstr "操作失败：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:34
+msgid "Optional categories, comma separated (single kind only)"
+msgstr "可选分类，逗号分隔（仅单一 kind）"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Order"
+msgstr "顺序"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:86
+msgid "Order (ascending)"
+msgstr "顺序（升序）"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:91
+msgid "Order must be a non-negative integer"
+msgstr "顺序必须是非负整数"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:153
+msgid "Overseas upstream group"
+msgstr "国外上游组"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:156
+msgid "PID"
+msgstr "PID"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:48
+msgid "PID: %s"
+msgstr "PID：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:112
+msgid "Paste rules, one per line; # comments are ignored"
+msgstr "粘贴规则，每行一条；忽略 # 注释"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:89
+msgid "Path: %s"
+msgstr "路径：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:78
+msgid "Perform service action \"%s\"? Active DNS queries may be interrupted."
+msgstr "执行服务操作“%s”？正在进行的 DNS 查询可能中断。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:181
+msgid "Pipeline and listeners"
+msgstr "流水线与监听器"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/overview.js:227
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:118
+msgid "Port"
+msgstr "端口"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:182
+msgid "Port conflict: dnsmasq and mosdns both listen on port %s."
+msgstr "端口冲突：dnsmasq 与 mosdns 都监听端口 %s。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:130
+msgid "Port must be between 1 and 65535"
+msgstr "端口必须在 1 到 65535 之间"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "Preset IP"
+msgstr "预设 IP"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:188
+msgid "Presets"
+msgstr "模板"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:379
+msgid "Preview YAML"
+msgstr "预览 YAML"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Primary"
+msgstr "主选"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:151
+msgid "Primary executable tag"
+msgstr "主可执行标签"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Production mode"
+msgstr "生产模式"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:85
+msgid "Production mode (JSON logs)"
+msgstr "生产模式（JSON 日志）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/overview.js:228
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:116
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Protocol"
+msgstr "协议"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:158
+msgid "QPS"
+msgstr "QPS"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Queries"
+msgstr "查询数"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:157
+msgid "Queries total"
+msgstr "查询总数"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:230
+msgid "Query"
+msgstr "查询"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:235
+msgid "Query failed: %s"
+msgstr "查询失败：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:89
+msgid "Query log"
+msgstr "查询日志"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:24
+msgid "Query log (query summary)"
+msgstr "查询日志（query summary）"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:83
+msgid "Query logs are stored in the main service log. Clearing will remove the whole service log file, not only query lines. Continue?"
+msgstr "查询日志存储在主服务日志中。清空会移除整个服务日志文件，而不仅是查询行。继续？"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:231
+msgid "Querying..."
+msgstr "查询中……"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:70
+msgid "Refresh"
+msgstr "刷新"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:405
+msgid "Refresh backups"
+msgstr "刷新备份"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:362
+msgid "Regenerate YAML from UCI and restart mosdns?"
+msgstr "从 UCI 重新生成 YAML 并重启 mosdns？"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:365
+#: htdocs/luci-static/resources/view/mosdns/overview.js:57
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:170
+msgid "Reload"
+msgstr "重载"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:110
+msgid "Replace"
+msgstr "替换"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:84
+msgid "Replace current %s data with the latest backup?"
+msgstr "用最新备份替换当前 %s 数据？"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:150
+msgid "Required extracted files: %s"
+msgstr "需要先提取的文件：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:194
+msgid "Requires extracted files: %s"
+msgstr "需要已提取的文件：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:56
+msgid "Restart"
+msgstr "重启"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Restarting mosdns"
+msgstr "重启 mosdns 中"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Result"
+msgstr "结果"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:39
+#: htdocs/luci-static/resources/view/mosdns/logs.js:59
+#: htdocs/luci-static/resources/view/mosdns/overview.js:118
+msgid "Retry"
+msgstr "重试"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:401
+msgid "Rollback"
+msgstr "回滚"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:403
+msgid "Rollback completed"
+msgstr "回滚完成"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:83
+msgid "Rollback latest backup"
+msgstr "回滚到最新备份"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:402
+msgid "Rollback mosdns to the selected backup? This restarts the service."
+msgstr "将 mosdns 回滚到所选备份？这会重启服务。"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:89
+msgid "Rule set %s (%s)"
+msgstr "规则集 %s（%s）"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:173
+msgid "Rule sets are domain_set/ip_set plugins. Expressions: full:domain, domain:example.com, suffix:example.com, keyword:ad, regexp:^ad.*; IP entries are plain CIDR/IP."
+msgstr "规则集即 domain_set/ip_set 插件。表达式：full:domain、domain:example.com、suffix:example.com、keyword:ad、regexp:^ad.*；IP 条目直接写 CIDR/IP。"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:172
+msgid "Rules"
+msgstr "规则"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:47
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Running"
+msgstr "运行中"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:151
+msgid "Runs ubus call mosdns geo_update via /etc/crontabs/root with a marked block. Requires cron service enabled (not modified by this plugin)."
+msgstr "通过 /etc/crontabs/root 中的标记块运行 ubus call mosdns geo_update。需要 cron 服务已启用（本插件不修改它）。"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:134
+msgid "SOCKS5 proxy"
+msgstr "SOCKS5 代理"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:66
+msgid "SOCKS5 proxy (optional, host:port)"
+msgstr "SOCKS5 代理（可选，host:port）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:67
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:135
+msgid "SO_MARK"
+msgstr "SO_MARK"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:356
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:40
+#: htdocs/luci-static/resources/view/mosdns/rules.js:34
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:29
+msgid "Save"
+msgstr "保存"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:357
+msgid "Save & Apply"
+msgstr "保存并应用"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:358
+msgid "Save configuration and restart mosdns? Active queries may be interrupted."
+msgstr "保存配置并重启 mosdns？正在进行的查询可能中断。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:323
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:42
+#: htdocs/luci-static/resources/view/mosdns/rules.js:36
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:31
+msgid "Save failed"
+msgstr "保存失败"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:147
+msgid "Save schedule"
+msgstr "保存计划"
+
+#: htdocs/luci-static/resources/mosdns/common.js:117
+msgid "Saved"
+msgstr "已保存"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:348
+msgid "Saved (not applied)"
+msgstr "已保存（未应用）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:348
+msgid "Saved and applied"
+msgstr "已保存并应用"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:44
+#: htdocs/luci-static/resources/view/mosdns/rules.js:38
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:33
+msgid "Saved; click Apply to take effect"
+msgstr "已保存；点击“应用”生效"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:148
+msgid "Schedule saved"
+msgstr "计划已保存"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:110
+msgid "Search categories..."
+msgstr "搜索分类……"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Secondary"
+msgstr "备选"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:152
+msgid "Secondary executable tag"
+msgstr "备选可执行标签"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:83
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:115
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:125
+msgid "Section name"
+msgstr "段名称"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Send"
+msgstr "发送"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:116
+msgid "Send ECS"
+msgstr "发送 ECS"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:82
+#: htdocs/luci-static/resources/view/mosdns/rules.js:151
+msgid "Sequence"
+msgstr "Sequence"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:155
+msgid "Sequence and both upstream groups are required"
+msgstr "sequence 和两个上游组为必填项"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:226
+msgid "Server"
+msgstr "服务器"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Service"
+msgstr "服务"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:80
+msgid "Service action \"%s\" completed"
+msgstr "服务操作“%s”已完成"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:24
+msgid "Service log"
+msgstr "服务日志"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:132
+msgid "Set name"
+msgstr "规则集名称"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:127
+msgid "Showing the first 80 of %d matches; refine the search."
+msgstr "显示前 80 个匹配项（共 %d 个）；请细化搜索。"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:103
+msgid "Size (bytes)"
+msgstr "大小（字节）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:90
+msgid "Size: %s bytes"
+msgstr "大小：%s 字节"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:133
+msgid "Skip TLS verification (unsafe)"
+msgstr "跳过 TLS 校验（不安全）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:54
+msgid "Start"
+msgstr "启动"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Starting"
+msgstr "启动中"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:95
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Status"
+msgstr "状态"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:55
+msgid "Stop"
+msgstr "停止"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:47
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Stopped"
+msgstr "已停止"
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:27
+msgid "Substring filter (case-insensitive)"
+msgstr "子串过滤（不区分大小写）"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:131
+msgid "TCP/TLS pipeline"
+msgstr "TCP/TLS 流水线"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:120
+msgid "TLS certificate (DoT/DoH/DoQ)"
+msgstr "TLS 证书（DoT/DoH/DoQ）"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:121
+msgid "TLS key (DoT/DoH/DoQ)"
+msgstr "TLS 私钥（DoT/DoH/DoQ）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:107
+msgid "TTL mode"
+msgstr "TTL 模式"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:126
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Tag"
+msgstr "标签"
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:114
+msgid "Target set name"
+msgstr "目标规则集名称"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:186
+msgid "Test"
+msgstr "测试"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:190
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:220
+msgid "Test failed"
+msgstr "测试失败"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:217
+msgid "Test group"
+msgstr "测试组"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:218
+msgid "Testing group %s..."
+msgstr "正在测试组 %s……"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:187
+msgid "Testing..."
+msgstr "测试中……"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:67
+msgid "The deployed YAML differs from the current UCI configuration. Apply to synchronize."
+msgstr "已部署的 YAML 与当前 UCI 配置不同。请“应用”以同步。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:211
+msgid "The mosdns core is up to date"
+msgstr "mosdns 核心已是最新版本"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:194
+msgid "The mosdns core is up to date."
+msgstr "mosdns 核心已是最新版本。"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:184
+msgid "This plugin does not modify dnsmasq. Change the mosdns listener or dnsmasq port manually."
+msgstr "本插件不会修改 dnsmasq。请手动调整 mosdns 监听端口或 dnsmasq 端口。"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Threshold"
+msgstr "阈值"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:153
+msgid "Threshold (ms)"
+msgstr "阈值（毫秒）"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:144
+msgid "Time (24h HH:MM)"
+msgstr "时间（24 小时制 HH:MM）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:229
+msgid "Type"
+msgstr "类型"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:207
+msgid "UDP/TCP servers are tested with a real DNS query; DoT/DoH with a TCP/TLS probe; DoQ and HTTP/3 servers are skipped."
+msgstr "UDP/TCP 服务器用真实 DNS 查询测试；DoT/DoH 用 TCP/TLS 探测；DoQ 与 HTTP/3 服务器会跳过。"
+
+#: htdocs/luci-static/resources/mosdns/common.js:16
+msgid "Unknown error"
+msgstr "未知错误"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:150
+msgid "Update core version"
+msgstr "更新核心版本"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:40
+msgid "Update data"
+msgstr "更新数据"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:54
+msgid "Update failed"
+msgstr "更新失败"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:202
+msgid "Update the mosdns core? The current binary is backed up, and the service restarts if the new binary fails to start."
+msgstr "更新 mosdns 核心？当前二进制会先备份，若新版本无法启动将自动恢复旧版本。"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:92
+msgid "Updated: %s (%s)"
+msgstr "已更新：%s（%s）"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Upstream"
+msgstr "上游"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:115
+msgid "Upstream health"
+msgstr "上游健康"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:162
+msgid "Upstreams"
+msgstr "上游"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:155
+msgid "Uptime"
+msgstr "运行时间"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:49
+msgid "Uptime: %s"
+msgstr "运行时间：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:81
+msgid "Valid"
+msgstr "有效"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:368
+msgid "Validate"
+msgstr "校验"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:61
+msgid "Validate configuration"
+msgstr "校验配置"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:371
+#: htdocs/luci-static/resources/view/mosdns/overview.js:65
+msgid "Validation failed: %s"
+msgstr "校验失败：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Verifying"
+msgstr "校验中"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:158
+msgid "Version check URL"
+msgstr "版本检测 URL"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:73
+msgid "Warnings: %s"
+msgstr "警告：%s"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:142
+msgid "Weekly (Sunday)"
+msgstr "每周（周日）"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:382
+msgid "YAML preview failed"
+msgstr "YAML 预览失败"
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:75
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:102
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:110
+msgid "auto generated if left empty"
+msgstr "留空自动生成"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:109
+msgid "defaults to section name"
+msgstr "默认使用段名"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:174
+msgid "disabled"
+msgstr "禁用"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:174
+msgid "enabled"
+msgstr "启用"
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:27
+msgid "mosdns 5.3.3 does not read v2ray .dat files directly. Files are stored under /etc/mosdns/geo/source, converted on demand into plain domain/IP lists under /etc/mosdns/geo/<kind>/<category>.txt, and referenced by rule sets."
+msgstr "mosdns 5.3.3 不会直接读取 v2ray .dat 文件。文件存放在 /etc/mosdns/geo/source，按需转换成 /etc/mosdns/geo/<kind>/<category>.txt 下的纯域名/IP 列表，再由规则集引用。"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:64
+msgid "mosdns Configuration"
+msgstr "mosdns 配置"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:198
+msgid "mosdns Overview"
+msgstr "mosdns 概览"
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:180
+msgid "mosdns core updated"
+msgstr "mosdns 核心已更新"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:154
+msgid "mosdns version"
+msgstr "mosdns 版本"
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:112
+msgid "optional dial address in bootstrap"
+msgstr "bootstrap 中可选的拨号地址"
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:117
+msgid "unknown"
+msgstr "未知"

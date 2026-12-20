@@ -1,0 +1,679 @@
+{
+  "version": "1.0",
+  "ubus_object": "mosdns",
+  "summary": "mosdns DNS 服务管理（luci-app-mosdns 的 rpcd/ubus 对象）",
+  "source": "core",
+  "_note": "这些方法经 /usr/share/rpcd/ucode/mosdns 实现，UCI /etc/config/mosdns 为唯一真相；写方法可带 apply 参数触发校验+重启。是否启用 MCP 由 LuCI 配置页或 mosdns.mcp_set_enabled 控制，启用后由 /usr/share/mosdns/mcp/ 部署到 /usr/share/mcp/；权限仍由 ACL 决定，hints 只影响语义，不授予权限。",
+  "methods": {
+    "status": {
+      "summary": "Read mosdns service status, PID/uptime, version, config summary, metrics (QPS/cache hit rate/latency), upstream health and dnsmasq conflict. / 读取服务状态、版本、配置摘要、指标与上游健康。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "version": {
+      "summary": "Read mosdns binary version and plugin version (read-only). / 读取 mosdns 版本与插件版本。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "config_get": {
+      "summary": "Read UCI /etc/config/mosdns as an object keyed by section name, plus validation summary and YAML deployment state (secrets masked). / 读取 UCI 配置与摘要（密钥脱敏）。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "config_yaml": {
+      "summary": "Render and return the generated mosdns YAML without writing it to disk. / 预览将生成的 mosdns YAML。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "config_validate": {
+      "summary": "Validate the current UCI config, or a supplied config snapshot, against mosdns rules; returns errors, warnings, summary and effective sequence. / 校验 UCI 配置。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "backups_list": {
+      "summary": "List YAML and UCI backup files (newest first). / 列出配置备份。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "upstream_list": {
+      "summary": "List upstream groups with flattened options and nested servers (socks5 masked). / 列出上游组与服务器。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "upstream_test": {
+      "summary": "Test reachability and latency of configured upstreams by sending a real DNS query through mosdns-helper (UDP/TCP) or TCP connect probe (TLS/HTTPS); quic/h3 are skipped. Read-only but uses the network. / 测试上游连通性与延迟（只读，但会访问网络）。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    "dns_query": {
+      "summary": "Send a DNS query to a local resolver through mosdns-helper and return rcode, flags, elapsed time and answers. Read-only but uses the network. / 单域名 DNS 查询测试（只读，但会访问网络）。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    "rule_list": {
+      "summary": "List all rule sets (domain/ip) with enabled state, expressions and data files. / 列出域名/IP 规则集。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "rule_preset_list": {
+      "summary": "List built-in rule presets (e.g. cn_foreign split) and their required geo extracts. / 列出内置规则模板。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "sequence_list": {
+      "summary": "List routing sequences with their steps. / 列出 sequence 与步骤。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "sequence_effective": {
+      "summary": "Preview the effective sequence pipeline after auto injection (hosts/cache/ecs/ttl) and generated YAML summary; validates the config. / 预览最终生效流水线。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "step_list": {
+      "summary": "List order, matches and exec of pipeline steps, optionally filtered by sequence. / 列出步骤。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "listener_list": {
+      "summary": "List DNS listeners (udp/tcp/dot/doh/doq) and effective entry/port settings. / 列出监听器。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "fallback_list": {
+      "summary": "List fallback plugin definitions. / 列出 fallback 定义。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "geo_status": {
+      "summary": "Inspect installed geosite/geoip dat files, version/size/validity, category lists and extracted rule files, plus auto-update schedule state. / 查看 geo 数据与类别。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "cache_stats": {
+      "summary": "Read runtime cache statistics (queries, hits, hit rate, size), QPS and upstream latency from the mosdns metrics API. / 读取缓存与运行指标。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "log_read": {
+      "summary": "Read a bounded tail of mosdns service logs or query summary lines with optional substring and level filters; secrets are redacted. / 读取并过滤日志。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "log_export": {
+      "summary": "Export filtered logs as text (tail limited to 1 MiB, secrets redacted). / 导出日志文本（1MiB 截断）。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "service_status": {
+      "summary": "Read procd service state (running, PID, uptime, memory, enabled), config validity/effective deployment and dnsmasq port-conflict details. / 读取服务与配置状态。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "mcp_status": {
+      "summary": "Read whether MCP integration is enabled, whether the MCP framework directories are present, and whether the plugin/hints declarations are deployed and current. / 查看 MCP 集成开关、框架目录与声明文件部署状态。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "core_status": {
+      "summary": "Read the background mosdns core update state (idle/starting/downloading/verifying/installing/restarting/done/failed), progress, backup path and error, plus curl/unzip availability and detected CPU architecture. / 读取核心升级任务状态、进度、备份与失败信息。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "core_check": {
+      "summary": "Check the installed mosdns core version and the latest online release version (follows the configured version check URL; read-only but uses the network). Returns local/online versions and whether an update is available; fails silently in the UI on network errors. / 检测本地与在线 mosdns 核心版本（只读但访问网络）。",
+      "readonly": true,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    "config_update": {
+      "summary": "Patch options of one existing UCI section (main/cache/ecs/hosts/geo/set/upstream/upstream_server/sequence/step/listener/mcp/core); with apply=true (default) the config is validated, backed up, rendered to YAML and mosdns is restarted (brief DNS interruption). / 修改一个 UCI 区段；默认立即校验并重启。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "config_apply": {
+      "summary": "Validate current UCI config, back up the deployed YAML, render /etc/mosdns/config.yaml and restart mosdns (or stop/start with restart=false); automatically rolls back the YAML if the service fails to come up. / 应用当前 UCI 配置并重启服务（失败自动回滚 YAML）。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "config_rollback": {
+      "summary": "Restore a YAML backup (newest if backup is omitted) and its matching UCI snapshot when available, then validate and restart mosdns. / 回滚到某个配置备份。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "config_replace": {
+      "summary": "Replace the entire UCI mosdns configuration with a supplied snapshot after validation; with apply=true writes YAML and restarts mosdns. Dangerous: all current sections are replaced. / 全量替换配置。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_add": {
+      "summary": "Create an upstream forwarding group and optionally its servers (array of {name?, options}); with apply=true the config is applied and mosdns restarted. / 新建上游组及其服务器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_update": {
+      "summary": "Patch options of an upstream group (description/concurrent/socks5/so_mark/bind_to_device/bootstrap/...); apply=true restarts mosdns. / 修改上游组。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_delete": {
+      "summary": "Delete an upstream group and all servers belonging to it; apply=true restarts mosdns. / 删除上游组及其服务器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_server_add": {
+      "summary": "Add an upstream server to an existing group (options.group and options.addr required; name optional); apply=true restarts mosdns. / 向上游组添加服务器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_server_update": {
+      "summary": "Patch options of an upstream server (group/tag/addr/dial_addr/idle_timeout/pipeline/http3/TLS verification/bootstrap/...); apply=true restarts mosdns. / 修改上游服务器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "upstream_server_delete": {
+      "summary": "Delete an upstream server; apply=true restarts mosdns. / 删除上游服务器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_add": {
+      "summary": "Create a domain/ip rule set with inline expressions and optional data files; apply=true restarts mosdns. / 新建规则集。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_update": {
+      "summary": "Patch a rule set's enabled/description/kind/exps/files; apply=true restarts mosdns. / 修改规则集。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_delete": {
+      "summary": "Delete a rule set (references from pipeline steps will be reported as validation errors); apply=true restarts mosdns. / 删除规则集。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_add_items": {
+      "summary": "Append rule items (domain/CIDR expressions) to a rule set; apply=true restarts mosdns. / 向规则集追加条目。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_remove_items": {
+      "summary": "Remove exact rule items from a rule set; apply=true restarts mosdns. / 从规则集移除条目。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_import": {
+      "summary": "Bulk import rule lines from text (comments/blank lines ignored; max 2 MiB / 20000 lines) into a rule set in append or replace mode; apply=true restarts mosdns. / 批量导入规则文本。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_preset_apply": {
+      "summary": "Apply the built-in cn_foreign preset: create/link geosite cn, geoip cn and geosite geolocation-!cn sets and add three steps to a sequence; requires extracted geo files to exist. apply=true restarts mosdns. / 应用国内/国外分流模板。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "rule_from_geo": {
+      "summary": "Extract a geosite/geoip category from the installed dat into a text file and create/update a rule set referencing that file; apply=true restarts mosdns. / 从 geo 分类生成规则集。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "sequence_add": {
+      "summary": "Create a routing sequence (enabled/description/auto); apply=true restarts mosdns. / 新建 sequence。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "sequence_update": {
+      "summary": "Patch a sequence's enabled/description/auto options; apply=true restarts mosdns. / 修改 sequence。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "sequence_delete": {
+      "summary": "Delete a sequence and its steps (listeners referencing it will fail validation); apply=true restarts mosdns. / 删除 sequence 及其步骤。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "step_add": {
+      "summary": "Append a pipeline step (matches list + exec expression) to a sequence with an order value; apply=true restarts mosdns. / 添加流水线步骤。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "step_update": {
+      "summary": "Patch a step's enabled/description/sequence/order/matches/exec; apply=true restarts mosdns. / 修改步骤。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "step_delete": {
+      "summary": "Delete a pipeline step; apply=true restarts mosdns. / 删除步骤。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "step_move": {
+      "summary": "Move a step up/down inside its sequence by swapping order with its neighbour; apply=true restarts mosdns. / 调整步骤顺序。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "listener_add": {
+      "summary": "Create a DNS listener (udp/tcp/dot/doh/doq) with listen IP, port and entry sequence; TLS listeners require cert/key. apply=true restarts mosdns. / 新建监听器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "listener_update": {
+      "summary": "Patch a listener's enabled/description/protocol/listen/port/entry/cert/key/path/src_ip_header/idle_timeout; apply=true restarts mosdns. / 修改监听器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "listener_delete": {
+      "summary": "Delete a listener; apply=true restarts mosdns. / 删除监听器。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "fallback_add": {
+      "summary": "Create a fallback plugin pointing at primary and secondary plugins with an optional threshold (ms); apply=true restarts mosdns. / 新建 fallback。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "fallback_update": {
+      "summary": "Patch a fallback's enabled/description/primary/secondary/threshold/always_standby; apply=true restarts mosdns. / 修改 fallback。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "fallback_delete": {
+      "summary": "Delete a fallback plugin; apply=true restarts mosdns. / 删除 fallback。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "hosts_update": {
+      "summary": "Update the hosts section (inline entries and extra files); apply=true restarts mosdns. / 修改 hosts。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "geo_update": {
+      "summary": "Download geosite.dat and/or geoip.dat from the configured URL(s) or a custom URL, validate them, keep a backup and optionally extract selected categories (kind must be geosite or geoip when categories are given). Uses the network. / 下载并校验 geo 数据，失败回滚。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    "geo_extract": {
+      "summary": "Extract one geosite/geoip category from the installed dat file into /etc/mosdns/geo/<kind>/<slug>.txt. / 提取一个 geo 分类为文本规则文件。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "geo_rollback": {
+      "summary": "Restore a backed-up geosite/geoip dat file (newest if backup omitted). / 回滚 geo 数据备份。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "geo_schedule_apply": {
+      "summary": "Enable/disable automatic geo updates and configure time (HH:MM) and daily/weekly schedule; updates UCI and /etc/crontabs/root markers. / 配置自动更新定时任务。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "cache_flush": {
+      "summary": "Flush the mosdns DNS cache through its API (clears cached answers immediately). / 清空缓存。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "log_clear": {
+      "summary": "Clear mosdns logs: all deletes the log file; query removes query summary lines while keeping other lines; service deletes the file (same as all). / 清空日志。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "service_action": {
+      "summary": "Start, stop, restart or reload the mosdns procd service; stopping breaks DNS resolution for clients using it. / 启停/重启服务。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "service_autostart": {
+      "summary": "Enable or disable mosdns start on boot via the init script. / 开关开机自启。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "mcp_set_enabled": {
+      "summary": "Enable or disable the optional MCP integration. Enabling deploys the mosdns MCP tool declaration and hints into /usr/share/mcp (requires the mcpd/mcp-hints-core packages); disabling removes the deployed declaration/hints and asks mcpd to reload. Does not restart mosdns. / 开关 MCP 集成：启用时部署工具声明与 hints（需已安装 mcpd/mcp-hints-core），停用时移除并请求 mcpd 重载；不重启 mosdns。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "core_update": {
+      "summary": "Download the latest official mosdns core binary for this CPU architecture from the configured mirror URLs, verify its version and ELF header, back up the current /usr/bin/mosdns and replace it atomically, then restart mosdns; restores the previous binary and restarts it if the new binary fails to start. The task runs in the background (poll core_status). / 后台下载并升级 mosdns 核心：校验版本与 ELF、备份旧二进制、原子替换并重启服务，失败自动恢复旧版本。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    "core_config_update": {
+      "summary": "Update the core version check URL and core download URL list (placeholders ${arch}, ${Arch}, ${version}, ${latest_ver}); does not restart mosdns. / 保存核心版本检测 URL 与核心下载链接模板；不重启 mosdns。",
+      "readonly": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  }
+}

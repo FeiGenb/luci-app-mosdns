@@ -1,0 +1,86 @@
+{
+	"luci-app-mosdns": {
+		"description": "Grant access to mosdns Manager (LuCI + rpcd)",
+		"read": {
+			"uci": [ "mosdns" ],
+			"ubus": {
+				"mosdns": [
+					"status",
+					"version",
+					"config_get",
+					"config_yaml",
+					"config_validate",
+					"backups_list",
+					"upstream_list",
+					"upstream_test",
+					"dns_query",
+					"rule_list",
+					"rule_preset_list",
+					"sequence_list",
+					"sequence_effective",
+					"step_list",
+					"listener_list",
+					"fallback_list",
+					"geo_status",
+					"cache_stats",
+					"log_read",
+					"log_export",
+					"service_status",
+					"mcp_status",
+					"core_status",
+					"core_check"
+				]
+			}
+		},
+		"write": {
+			"uci": [ "mosdns" ],
+			"ubus": {
+				"mosdns": [
+					"config_update",
+					"config_apply",
+					"config_rollback",
+					"config_replace",
+					"upstream_add",
+					"upstream_update",
+					"upstream_delete",
+					"upstream_server_add",
+					"upstream_server_update",
+					"upstream_server_delete",
+					"rule_add",
+					"rule_update",
+					"rule_delete",
+					"rule_add_items",
+					"rule_remove_items",
+					"rule_import",
+					"rule_preset_apply",
+					"rule_from_geo",
+					"sequence_add",
+					"sequence_update",
+					"sequence_delete",
+					"step_add",
+					"step_update",
+					"step_delete",
+					"step_move",
+					"listener_add",
+					"listener_update",
+					"listener_delete",
+					"fallback_add",
+					"fallback_update",
+					"fallback_delete",
+					"hosts_update",
+					"geo_update",
+					"geo_extract",
+					"geo_rollback",
+					"geo_schedule_apply",
+					"cache_flush",
+					"log_clear",
+					"service_action",
+					"service_autostart",
+					"mcp_set_enabled",
+					"core_update",
+					"core_config_update"
+				]
+			}
+		}
+	}
+}

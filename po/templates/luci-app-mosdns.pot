@@ -1,0 +1,1628 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: luci-app-mosdns\n"
+"Language: \n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:218
+msgid "%d inline entries, %d files%s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:62
+msgid "%d lines extracted"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:60
+msgid "%s updated: %s bytes, %s categories"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:222
+msgid "%s: %d/%d servers reachable"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:191
+msgid "A newer mosdns core is available."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:182
+msgid "A sequence evaluates steps by ascending order. All match expressions of a step must be true; a plain executable continues, accept/reject return. goto/jump change the chain."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:173
+msgid "API listen: %s · Log file: %s · Cache: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:89
+msgid "API/metrics listen"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Actions"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:149
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:187
+msgid "Add fallback"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:114
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:186
+msgid "Add listener"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:61
+#: htdocs/luci-static/resources/view/mosdns/rules.js:176
+msgid "Add rule set"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:57
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:185
+msgid "Add sequence"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:226
+msgid "Add server"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:81
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:203
+msgid "Add step"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:72
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:165
+msgid "Add upstream group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:140
+msgid "Add upstream server"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:127
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Address"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:32
+msgid "All (geosite + geoip)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:180
+msgid "All groups"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:26
+msgid "All levels"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:154
+msgid "Always standby"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:110
+msgid "Append"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:188
+#: htdocs/luci-static/resources/view/mosdns/rules.js:179
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:166
+msgid "Apply"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:361
+msgid "Apply current UCI"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:189
+#: htdocs/luci-static/resources/view/mosdns/rules.js:180
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:167
+msgid "Apply current configuration and restart mosdns?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:347
+msgid "Apply failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:192
+msgid "Apply preset"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:148
+msgid "Apply preset: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:201
+msgid "Auto steps"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:60
+msgid "Auto-inject built-in steps (query log, ECS, hosts, cache, TTL)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:138
+msgid "Automatic update"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:59
+msgid "Autostart updated"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+msgid "Autostart: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:130
+#: htdocs/luci-static/resources/view/mosdns/overview.js:161
+msgid "Avg latency"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:85
+msgid "Backup restored"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:391
+msgid "Backups and rollback"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:210
+msgid "Batch add"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:77
+msgid "Batch add to %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:211
+msgid "Batch remove"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:77
+msgid "Batch remove from %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:68
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:136
+msgid "Bind to device"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:137
+msgid "Bootstrap DNS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:69
+msgid "Bootstrap DNS (optional)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:70
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:138
+msgid "Bootstrap IP version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:207
+msgid "Cache"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:93
+msgid "Cache and TTL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:160
+msgid "Cache entries"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:211
+msgid "Cache flushed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:159
+msgid "Cache hit rate"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:105
+msgid "Cache size"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:39
+#: htdocs/luci-static/resources/view/mosdns/rules.js:33
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:28
+msgid "Cancel"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:109
+msgid "Categories"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:43
+msgid "Categories can only be used with a single kind"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:37
+msgid "Categories to extract (optional)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:91
+msgid "Categories: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:134
+msgid "Category"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:163
+msgid "Changes are saved to UCI only. Use Apply to regenerate YAML and restart mosdns."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+msgid "Clamp range"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:82
+msgid "Clear"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:123
+msgid "Client IP header (DoH, optional)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:215
+#: htdocs/luci-static/resources/view/mosdns/rules.js:102
+msgid "Close"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Completed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:65
+msgid "Concurrent queries"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:233
+msgid "Concurrent: %s; description: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:363
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:190
+#: htdocs/luci-static/resources/view/mosdns/rules.js:181
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:168
+msgid "Configuration applied"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:70
+#: htdocs/luci-static/resources/view/mosdns/overview.js:164
+msgid "Configuration error: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:370
+#: htdocs/luci-static/resources/view/mosdns/overview.js:64
+msgid "Configuration is valid"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:366
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:171
+msgid "Configuration reloaded"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:166
+msgid "Configuration valid · %s listeners, %s upstream groups, %s rule sets, %s steps"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:179
+msgid "Connectivity test"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:118
+msgid "Content"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:159
+msgid "Core download URLs (one per line)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:330
+msgid "Core settings save failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:146
+msgid "Core update"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:181
+#: htdocs/luci-static/resources/view/mosdns/config.js:207
+msgid "Core update failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:215
+msgid "Core update started"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:175
+msgid "Core update status"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:131
+msgid "Create rule set from geo category"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:178
+msgid "Create set from geo"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:36
+msgid "Custom URL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:223
+msgid "DNS query test"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:142
+msgid "Daily"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:133
+msgid "Data kind"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:219
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:241
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:269
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:295
+#: htdocs/luci-static/resources/view/mosdns/rules.js:213
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:245
+msgid "Delete"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:83
+msgid "Delete all lines of the service log file?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:296
+msgid "Delete fallback %s?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:227
+msgid "Delete group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:228
+msgid "Delete group %s and all its servers?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:270
+msgid "Delete listener %s?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:214
+msgid "Delete rule set %s? References to it in other steps/files will break."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:220
+msgid "Delete sequence %s and its steps?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:246
+msgid "Delete server %s?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:242
+msgid "Delete step %s?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:221
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:243
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:271
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:297
+#: htdocs/luci-static/resources/view/mosdns/rules.js:215
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:229
+msgid "Deleted"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:260
+msgid "Deploy the mosdns MCP tool declaration and hints to /usr/share/mcp when enabled. Requires mcpd (mcp-hints-core is optional for shared hints/ACL); toggling does not restart mosdns."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:61
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:88
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:126
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:156
+#: htdocs/luci-static/resources/view/mosdns/rules.js:57
+#: htdocs/luci-static/resources/view/mosdns/rules.js:117
+msgid "Description"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Detail"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:128
+msgid "Dial address"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:58
+msgid "Disable autostart"
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:79
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:200
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:232
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:266
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:292
+msgid "Disabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:225
+#: htdocs/luci-static/resources/view/mosdns/rules.js:48
+#: htdocs/luci-static/resources/view/mosdns/rules.js:109
+#: htdocs/luci-static/resources/view/mosdns/rules.js:207
+msgid "Domain"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:152
+msgid "Domestic upstream group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:95
+msgid "Download"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:31
+msgid "Download / update data"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:44
+msgid "Download and replace the current geo data? The previous file is backed up for rollback."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Downloading"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:45
+msgid "Downloading and validating, this may take a while..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:70
+msgid "Downloads are validated as geo data before replacing the existing file. A copy of the old file is kept in /etc/mosdns/backups."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:106
+msgid "Dump file (optional)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:107
+msgid "Dump interval (s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:113
+msgid "ECS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:204
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:240
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:268
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:294
+#: htdocs/luci-static/resources/view/mosdns/rules.js:209
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:225
+msgid "Edit"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:149
+msgid "Edit fallback: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:114
+msgid "Edit listener: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:61
+msgid "Edit rule set: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:57
+msgid "Edit sequence: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:81
+msgid "Edit step: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:72
+msgid "Edit upstream group: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:140
+msgid "Edit upstream server: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:387
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:205
+msgid "Effective YAML"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:213
+msgid "Effective YAML for sequence %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Enable ECS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:261
+msgid "Enable MCP integration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:58
+msgid "Enable autostart"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:105
+msgid "Enable cache"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Enable geo"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:130
+msgid "Enable hosts"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:143
+msgid "Enable schedule"
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:79
+#: htdocs/luci-static/resources/view/mosdns/overview.js:51
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:59
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:87
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:125
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:155
+msgid "Enabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:131
+msgid "Entries (one per line)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:95
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Entry"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:119
+msgid "Entry (sequence tag)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Errors"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:84
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Exec"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:94
+msgid "Exec is required"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:71
+#: htdocs/luci-static/resources/view/mosdns/rules.js:212
+msgid "Export"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:73
+msgid "Export failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:92
+msgid "Export rule set: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:79
+msgid "Export was truncated to the last 1 MiB."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:58
+msgid "Expressions"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:122
+msgid "Extract"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:123
+msgid "Extracted %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:98
+msgid "Extracted files"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:207
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:195
+msgid "Failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:38
+msgid "Failed to read log"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:285
+msgid "Fallbacks"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:103
+msgid "File"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:42
+msgid "File: %s · %d matched / %d lines · showing last %d"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:59
+msgid "Files"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:132
+msgid "Files (one path per line)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:219
+msgid "Files: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Fixed TTL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:209
+msgid "Flush cache"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:210
+msgid "Flush the mosdns cache now?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Forward"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:115
+msgid "Forward existing ECS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:145
+msgid "Frequency"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:137
+#: htdocs/luci-static/resources/view/mosdns/geo.js:26
+msgid "Geo data"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Geoip URL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:141
+msgid "Geosite URL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:124
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:122
+msgid "HTTP path (DoH)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:132
+msgid "HTTP/3"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:126
+msgid "Hosts"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:207
+msgid "IP"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:48
+#: htdocs/luci-static/resources/view/mosdns/rules.js:109
+msgid "IP / CIDR"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "IPv4 mask"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "IPv6 mask"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Idle timeout"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:124
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:130
+msgid "Idle timeout (s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:113
+#: htdocs/luci-static/resources/view/mosdns/rules.js:177
+msgid "Import rules"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:87
+msgid "Include query summary in logs"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Installing"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:78
+msgid "Items (one per line)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:35
+#: htdocs/luci-static/resources/view/mosdns/rules.js:55
+msgid "Kind"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:115
+msgid "Kind (used when creating)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Latency"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:106
+msgid "Lazy cache TTL (s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:33
+msgid "Leave empty to use the URL from configuration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Listen"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:117
+msgid "Listen IP"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:86
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:258
+msgid "Listeners"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:189
+msgid "Local core version: %s; online version: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:85
+msgid "Log cleared"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Log file"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:43
+msgid "Log file does not exist yet. Make sure main.log_file is set and mosdns is running."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Log level"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:21
+msgid "Logs"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:22
+msgid "Logs are read from the mosdns log file by the rpcd backend. Query logs are \"query summary\" lines inside the main log. Secrets are redacted before being returned."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:257
+msgid "MCP hints directory is missing; hints will not be deployed."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:239
+msgid "MCP integration (optional)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:255
+msgid "MCP integration is disabled (the tool declaration and hints are not active)."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:251
+msgid "MCP integration is enabled and the tool declaration/hints are deployed."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:253
+msgid "MCP integration is enabled but the deployed files are missing or out of date. Save again to redeploy."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:338
+msgid "MCP setting update failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:258
+msgid "MCP tool declaration is present in /usr/share/mcp/plugins."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:82
+msgid "Main"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:201
+msgid "Manual"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Matches"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:85
+msgid "Matches (all must match; prefix ! to negate)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Max TTL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:50
+msgid "Memory: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:117
+msgid "Metrics unavailable: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:108
+msgid "Min TTL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:81
+msgid "Missing/Invalid"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:116
+msgid "Mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:235
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:238
+msgid "Moved"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Name"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:58
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:150
+msgid "Name (UCI section)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:54
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:62
+msgid "Name (UCI section, cannot be changed later)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:138
+msgid "Name and category are required"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:66
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:164
+#: htdocs/luci-static/resources/view/mosdns/rules.js:68
+#: htdocs/luci-static/resources/view/mosdns/rules.js:121
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:80
+msgid "Name is required"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:396
+msgid "No YAML backups"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:286
+msgid "No fallbacks configured"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:81
+msgid "No items entered"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:88
+msgid "No listener configured."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:259
+msgid "No listeners configured"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:44
+msgid "No log lines match the current filter."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:117
+msgid "No matching categories"
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:115
+msgid "No response from backend"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:199
+msgid "No rule sets configured."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:195
+msgid "No sequences configured."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:235
+msgid "No servers in this group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:226
+msgid "No steps in this sequence"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:175
+msgid "No upstream groups configured. Add one to get started."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:123
+msgid "No upstream metrics yet. Send a DNS query first."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:191
+msgid "No upstream servers to test"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:195
+msgid "OK"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:100
+msgid "Off"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:76
+msgid "One entry per line"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:51
+msgid "One entry per line, e.g. domain:example.com, suffix:example.org, keyword:ad, regexp:^ad.*, 1.2.3.0/24"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:77
+msgid "One match expression per line, e.g. qname $set_cn_domain"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:155
+msgid "Opens the page and checks the latest mosdns version in the background; failures stay silent. URL placeholders: ${arch}, ${Arch}, ${version}, ${latest_ver}."
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:116
+msgid "Operation failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:28
+msgid "Operation failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:34
+msgid "Optional categories, comma separated (single kind only)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+msgid "Order"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:86
+msgid "Order (ascending)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:91
+msgid "Order must be a non-negative integer"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:153
+msgid "Overseas upstream group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:156
+msgid "PID"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:48
+msgid "PID: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:112
+msgid "Paste rules, one per line; # comments are ignored"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:89
+msgid "Path: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:78
+msgid "Perform service action \"%s\"? Active DNS queries may be interrupted."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:181
+msgid "Pipeline and listeners"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/overview.js:227
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:118
+msgid "Port"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:182
+msgid "Port conflict: dnsmasq and mosdns both listen on port %s."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:130
+msgid "Port must be between 1 and 65535"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:121
+msgid "Preset IP"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:188
+msgid "Presets"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:379
+msgid "Preview YAML"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Primary"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:151
+msgid "Primary executable tag"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:88
+msgid "Production mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:85
+msgid "Production mode (JSON logs)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:94
+#: htdocs/luci-static/resources/view/mosdns/overview.js:228
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:116
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+msgid "Protocol"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:158
+msgid "QPS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Queries"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:157
+msgid "Queries total"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:230
+msgid "Query"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:235
+msgid "Query failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:89
+msgid "Query log"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:24
+msgid "Query log (query summary)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:83
+msgid "Query logs are stored in the main service log. Clearing will remove the whole service log file, not only query lines. Continue?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:231
+msgid "Querying..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:70
+msgid "Refresh"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:405
+msgid "Refresh backups"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:362
+msgid "Regenerate YAML from UCI and restart mosdns?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:365
+#: htdocs/luci-static/resources/view/mosdns/overview.js:57
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:170
+msgid "Reload"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:110
+msgid "Replace"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:84
+msgid "Replace current %s data with the latest backup?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:150
+msgid "Required extracted files: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:194
+msgid "Requires extracted files: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:56
+msgid "Restart"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:164
+msgid "Restarting mosdns"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+msgid "Result"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:39
+#: htdocs/luci-static/resources/view/mosdns/logs.js:59
+#: htdocs/luci-static/resources/view/mosdns/overview.js:118
+msgid "Retry"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:401
+msgid "Rollback"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:403
+msgid "Rollback completed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:83
+msgid "Rollback latest backup"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:402
+msgid "Rollback mosdns to the selected backup? This restarts the service."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:89
+msgid "Rule set %s (%s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:173
+msgid "Rule sets are domain_set/ip_set plugins. Expressions: full:domain, domain:example.com, suffix:example.com, keyword:ad, regexp:^ad.*; IP entries are plain CIDR/IP."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:172
+msgid "Rules"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:47
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Running"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:151
+msgid "Runs ubus call mosdns geo_update via /etc/crontabs/root with a marked block. Requires cron service enabled (not modified by this plugin)."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:134
+msgid "SOCKS5 proxy"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:66
+msgid "SOCKS5 proxy (optional, host:port)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:67
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:135
+msgid "SO_MARK"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:356
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:40
+#: htdocs/luci-static/resources/view/mosdns/rules.js:34
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:29
+msgid "Save"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:357
+msgid "Save & Apply"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:358
+msgid "Save configuration and restart mosdns? Active queries may be interrupted."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:323
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:42
+#: htdocs/luci-static/resources/view/mosdns/rules.js:36
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:31
+msgid "Save failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:147
+msgid "Save schedule"
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:117
+msgid "Saved"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:348
+msgid "Saved (not applied)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:348
+msgid "Saved and applied"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:44
+#: htdocs/luci-static/resources/view/mosdns/rules.js:38
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:33
+msgid "Saved; click Apply to take effect"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:148
+msgid "Schedule saved"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:110
+msgid "Search categories..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Secondary"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:152
+msgid "Secondary executable tag"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:83
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:115
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:125
+msgid "Section name"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:120
+msgid "Send"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:116
+msgid "Send ECS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:82
+#: htdocs/luci-static/resources/view/mosdns/rules.js:151
+msgid "Sequence"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:155
+msgid "Sequence and both upstream groups are required"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:226
+msgid "Server"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Service"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:80
+msgid "Service action \"%s\" completed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:24
+msgid "Service log"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:132
+msgid "Set name"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:127
+msgid "Showing the first 80 of %d matches; refine the search."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:103
+msgid "Size (bytes)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:90
+msgid "Size: %s bytes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:133
+msgid "Skip TLS verification (unsafe)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:54
+msgid "Start"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Starting"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:95
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:249
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:277
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Status"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:55
+msgid "Stop"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:47
+#: htdocs/luci-static/resources/view/mosdns/overview.js:153
+msgid "Stopped"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/logs.js:27
+msgid "Substring filter (case-insensitive)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:131
+msgid "TCP/TLS pipeline"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:120
+msgid "TLS certificate (DoT/DoH/DoQ)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:121
+msgid "TLS key (DoT/DoH/DoQ)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:107
+msgid "TTL mode"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:126
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:201
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:253
+msgid "Tag"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/rules.js:114
+msgid "Target set name"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:186
+msgid "Test"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:190
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:220
+msgid "Test failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:217
+msgid "Test group"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:218
+msgid "Testing group %s..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:187
+msgid "Testing..."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:67
+msgid "The deployed YAML differs from the current UCI configuration. Apply to synchronize."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:211
+msgid "The mosdns core is up to date"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:194
+msgid "The mosdns core is up to date."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:184
+msgid "This plugin does not modify dnsmasq. Change the mosdns listener or dnsmasq port manually."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:303
+msgid "Threshold"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:153
+msgid "Threshold (ms)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:144
+msgid "Time (24h HH:MM)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:229
+msgid "Type"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:207
+msgid "UDP/TCP servers are tested with a real DNS query; DoT/DoH with a TCP/TLS probe; DoQ and HTTP/3 servers are skipped."
+msgstr ""
+
+#: htdocs/luci-static/resources/mosdns/common.js:16
+msgid "Unknown error"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:150
+msgid "Update core version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:40
+msgid "Update data"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:54
+msgid "Update failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:202
+msgid "Update the mosdns core? The current binary is backed up, and the service restarts if the new binary fails to start."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:92
+msgid "Updated: %s (%s)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:129
+msgid "Upstream"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:115
+msgid "Upstream health"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:162
+msgid "Upstreams"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:155
+msgid "Uptime"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:49
+msgid "Uptime: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:81
+msgid "Valid"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:368
+msgid "Validate"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:61
+msgid "Validate configuration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:371
+#: htdocs/luci-static/resources/view/mosdns/overview.js:65
+msgid "Validation failed: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:163
+msgid "Verifying"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:158
+msgid "Version check URL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:73
+msgid "Warnings: %s"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:142
+msgid "Weekly (Sunday)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:382
+msgid "YAML preview failed"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:75
+#: htdocs/luci-static/resources/view/mosdns/pipeline.js:102
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:110
+msgid "auto generated if left empty"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:109
+msgid "defaults to section name"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:174
+msgid "disabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:174
+msgid "enabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/geo.js:27
+msgid "mosdns 5.3.3 does not read v2ray .dat files directly. Files are stored under /etc/mosdns/geo/source, converted on demand into plain domain/IP lists under /etc/mosdns/geo/<kind>/<category>.txt, and referenced by rule sets."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:64
+msgid "mosdns Configuration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:198
+msgid "mosdns Overview"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/config.js:180
+msgid "mosdns core updated"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:154
+msgid "mosdns version"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/upstreams.js:112
+msgid "optional dial address in bootstrap"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/mosdns/overview.js:117
+msgid "unknown"
+msgstr ""

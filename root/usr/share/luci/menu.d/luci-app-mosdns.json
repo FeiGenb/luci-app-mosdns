@@ -1,0 +1,49 @@
+{
+	"admin/services/mosdns": {
+		"title": "mosdns",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "mosdns/overview"
+		},
+		"depends": {
+			"acl": [ "luci-app-mosdns" ],
+			"uci": { "mosdns": true }
+		}
+	},
+	"admin/services/mosdns/overview": {
+		"title": "Overview",
+		"order": 1,
+		"action": { "type": "view", "path": "mosdns/overview" }
+	},
+	"admin/services/mosdns/config": {
+		"title": "Configuration",
+		"order": 10,
+		"action": { "type": "view", "path": "mosdns/config" }
+	},
+	"admin/services/mosdns/upstreams": {
+		"title": "Upstreams",
+		"order": 20,
+		"action": { "type": "view", "path": "mosdns/upstreams" }
+	},
+	"admin/services/mosdns/rules": {
+		"title": "Rules",
+		"order": 30,
+		"action": { "type": "view", "path": "mosdns/rules" }
+	},
+	"admin/services/mosdns/pipeline": {
+		"title": "Pipeline & Listeners",
+		"order": 40,
+		"action": { "type": "view", "path": "mosdns/pipeline" }
+	},
+	"admin/services/mosdns/geo": {
+		"title": "Geo Data",
+		"order": 50,
+		"action": { "type": "view", "path": "mosdns/geo" }
+	},
+	"admin/services/mosdns/logs": {
+		"title": "Logs",
+		"order": 60,
+		"action": { "type": "view", "path": "mosdns/logs" }
+	}
+}

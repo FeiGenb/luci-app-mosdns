@@ -1,0 +1,6 @@
+build/
+*.bak
+uc.out
+src/mosdns-helper
+__pycache__/
+*.pyc

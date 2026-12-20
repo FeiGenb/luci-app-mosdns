@@ -1,0 +1,2774 @@
+{
+  "version": "1.0",
+  "name": "mosdns",
+  "description": "luci-app-mosdns control plane: DNS service status/config/upstreams/rules/pipeline/listeners/geo data/cache/logs/service control (via native rpcd ubus object mosdns).",
+  "tools": [
+    {
+      "name": "status",
+      "description": "Read mosdns service status, PID/uptime, version, config summary, metrics (QPS/cache hit rate/latency), upstream health and dnsmasq conflict. / 读取服务状态、版本、配置摘要、指标与上游健康。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "status"
+      }
+    },
+    {
+      "name": "version",
+      "description": "Read mosdns binary version and plugin version (read-only). / 读取 mosdns 版本与插件版本。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "version"
+      }
+    },
+    {
+      "name": "config_get",
+      "description": "Read UCI /etc/config/mosdns as an object keyed by section name, plus validation summary and YAML deployment state (secrets masked). / 读取 UCI 配置与摘要（密钥脱敏）。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_get"
+      }
+    },
+    {
+      "name": "config_yaml",
+      "description": "Render and return the generated mosdns YAML without writing it to disk. / 预览将生成的 mosdns YAML。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_yaml"
+      }
+    },
+    {
+      "name": "config_validate",
+      "description": "Validate the current UCI config, or a supplied config snapshot, against mosdns rules; returns errors, warnings, summary and effective sequence. / 校验 UCI 配置。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": true,
+            "description": "Optional UCI config snapshot object (keyed by section name with '.type'); omit to validate current UCI"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_validate"
+      }
+    },
+    {
+      "name": "backups_list",
+      "description": "List YAML and UCI backup files (newest first). / 列出配置备份。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "backups_list"
+      }
+    },
+    {
+      "name": "upstream_list",
+      "description": "List upstream groups with flattened options and nested servers (socks5 masked). / 列出上游组与服务器。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_list"
+      }
+    },
+    {
+      "name": "upstream_test",
+      "description": "Test reachability and latency of configured upstreams by sending a real DNS query through mosdns-helper (UDP/TCP) or TCP connect probe (TLS/HTTPS); quic/h3 are skipped. Read-only but uses the network. / 测试上游连通性与延迟（只读，但会访问网络）。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "Only test servers in this upstream group; empty = all enabled groups"
+          },
+          "domain": {
+            "type": "string",
+            "description": "DNS name to query (default example.com)"
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 10000,
+            "description": "Per-upstream timeout in milliseconds (default 3000)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_test"
+      }
+    },
+    {
+      "name": "dns_query",
+      "description": "Send a DNS query to a local resolver through mosdns-helper and return rcode, flags, elapsed time and answers. Read-only but uses the network. / 单域名 DNS 查询测试（只读，但会访问网络）。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "DNS name to resolve (required)"
+          },
+          "server": {
+            "type": "string",
+            "description": "Resolver IP/host (default 127.0.0.1)"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Resolver port (default: first enabled UDP listener port, else 5335)"
+          },
+          "protocol": {
+            "type": "string",
+            "description": "Transport, default udp",
+            "enum": [
+              "udp",
+              "tcp"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "Record type, default A",
+            "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "MX",
+              "TXT",
+              "NS",
+              "PTR",
+              "SRV",
+              "SOA",
+              "ANY"
+            ]
+          },
+          "timeout": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 10000,
+            "description": "Timeout in milliseconds (default 3000)"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "dns_query"
+      }
+    },
+    {
+      "name": "rule_list",
+      "description": "List all rule sets (domain/ip) with enabled state, expressions and data files. / 列出域名/IP 规则集。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_list"
+      }
+    },
+    {
+      "name": "rule_preset_list",
+      "description": "List built-in rule presets (e.g. cn_foreign split) and their required geo extracts. / 列出内置规则模板。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_preset_list"
+      }
+    },
+    {
+      "name": "sequence_list",
+      "description": "List routing sequences with their steps. / 列出 sequence 与步骤。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "sequence_list"
+      }
+    },
+    {
+      "name": "sequence_effective",
+      "description": "Preview the effective sequence pipeline after auto injection (hosts/cache/ecs/ttl) and generated YAML summary; validates the config. / 预览最终生效流水线。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string",
+            "description": "Optional sequence tag to focus on (empty = whole config validation)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "sequence_effective"
+      }
+    },
+    {
+      "name": "step_list",
+      "description": "List order, matches and exec of pipeline steps, optionally filtered by sequence. / 列出步骤。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string",
+            "description": "Optional sequence tag"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "step_list"
+      }
+    },
+    {
+      "name": "listener_list",
+      "description": "List DNS listeners (udp/tcp/dot/doh/doq) and effective entry/port settings. / 列出监听器。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "listener_list"
+      }
+    },
+    {
+      "name": "fallback_list",
+      "description": "List fallback plugin definitions. / 列出 fallback 定义。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "fallback_list"
+      }
+    },
+    {
+      "name": "geo_status",
+      "description": "Inspect installed geosite/geoip dat files, version/size/validity, category lists and extracted rule files, plus auto-update schedule state. / 查看 geo 数据与类别。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "geo_status"
+      }
+    },
+    {
+      "name": "cache_stats",
+      "description": "Read runtime cache statistics (queries, hits, hit rate, size), QPS and upstream latency from the mosdns metrics API. / 读取缓存与运行指标。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "cache_stats"
+      }
+    },
+    {
+      "name": "log_read",
+      "description": "Read a bounded tail of mosdns service logs or query summary lines with optional substring and level filters; secrets are redacted. / 读取并过滤日志。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Log stream, default service",
+            "enum": [
+              "service",
+              "query"
+            ]
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "Number of newest matching lines to return (default 200)"
+          },
+          "filter": {
+            "type": "string",
+            "description": "Case-sensitive substring filter"
+          },
+          "level": {
+            "type": "string",
+            "description": "Log level filter",
+            "enum": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "log_read"
+      }
+    },
+    {
+      "name": "log_export",
+      "description": "Export filtered logs as text (tail limited to 1 MiB, secrets redacted). / 导出日志文本（1MiB 截断）。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Log stream, default service",
+            "enum": [
+              "service",
+              "query"
+            ]
+          },
+          "filter": {
+            "type": "string",
+            "description": "Case-sensitive substring filter"
+          },
+          "level": {
+            "type": "string",
+            "description": "Log level filter",
+            "enum": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "log_export"
+      }
+    },
+    {
+      "name": "service_status",
+      "description": "Read procd service state (running, PID, uptime, memory, enabled), config validity/effective deployment and dnsmasq port-conflict details. / 读取服务与配置状态。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "service_status"
+      }
+    },
+    {
+      "name": "mcp_status",
+      "description": "Read whether MCP integration is enabled, whether the MCP framework directories are present, and whether the plugin/hints declarations are deployed and current. / 查看 MCP 集成开关、框架目录与声明文件部署状态。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "mcp_status"
+      }
+    },
+    {
+      "name": "core_status",
+      "description": "Read the background mosdns core update state (idle/starting/downloading/verifying/installing/restarting/done/failed), progress, backup path and error, plus curl/unzip availability and detected CPU architecture. / 读取核心升级任务状态、进度、备份与失败信息。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "core_status"
+      }
+    },
+    {
+      "name": "core_check",
+      "description": "Check the installed mosdns core version and the latest online release version (follows the configured version check URL; read-only but uses the network). Returns local/online versions and whether an update is available; fails silently in the UI on network errors. / 检测本地与在线 mosdns 核心版本（只读但访问网络）。",
+      "readonly": true,
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "core_check"
+      }
+    },
+    {
+      "name": "config_update",
+      "description": "Patch options of one existing UCI section (main/cache/ecs/hosts/geo/set/upstream/upstream_server/sequence/step/listener/mcp/core); with apply=true (default) the config is validated, backed up, rendered to YAML and mosdns is restarted (brief DNS interruption). / 修改一个 UCI 区段；默认立即校验并重启。 Impact: writes UCI and, when apply=true, restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "description": "UCI section name to modify (required)"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "log_level": {
+                "type": "string",
+                "description": "Log level",
+                "enum": [
+                  "debug",
+                  "info",
+                  "warn",
+                  "error"
+                ]
+              },
+              "log_file": {
+                "type": "string",
+                "description": "Log file path (must be under /tmp/, /var/log/ or /etc/mosdns/, or empty for stdout)"
+              },
+              "log_production": {
+                "type": "boolean"
+              },
+              "api_listen": {
+                "type": "string",
+                "description": "API/metrics HTTP listen address (host:port), empty disables"
+              },
+              "query_log": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1048576,
+                "description": "Cache capacity in entries"
+              },
+              "lazy_cache_ttl": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800,
+                "description": "Serve stale entries for this many seconds"
+              },
+              "dump_file": {
+                "type": "string",
+                "description": "Cache dump file path under /tmp/, /var/run/ or /etc/mosdns/"
+              },
+              "dump_interval": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 86400
+              },
+              "ttl_mode": {
+                "type": "string",
+                "description": "TTL tuning mode",
+                "enum": [
+                  "off",
+                  "fix",
+                  "range"
+                ]
+              },
+              "ttl_fix": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800
+              },
+              "ttl_min": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800
+              },
+              "ttl_max": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 604800
+              },
+              "forward": {
+                "type": "boolean"
+              },
+              "send": {
+                "type": "boolean"
+              },
+              "preset": {
+                "type": "string",
+                "description": "Preset ECS IP address"
+              },
+              "mask4": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32
+              },
+              "mask6": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 128
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hosts entries"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Data files under /etc/mosdns/"
+              },
+              "geosite_url": {
+                "type": "string",
+                "description": "geosite.dat download URL"
+              },
+              "geoip_url": {
+                "type": "string",
+                "description": "geoip.dat download URL"
+              },
+              "version_url": {
+                "type": "string",
+                "description": "Core version check URL (GitHub releases/latest or a mirror that redirects to /tag/vX.Y.Z)"
+              },
+              "update_urls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Core download URL templates (placeholders ${arch}, ${Arch}, ${version}, ${latest_ver})"
+              },
+              "auto_update": {
+                "type": "boolean"
+              },
+              "auto_time": {
+                "type": "string",
+                "description": "HH:MM"
+              },
+              "auto_days": {
+                "type": "string",
+                "description": "Schedule",
+                "enum": [
+                  "daily",
+                  "weekly"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "description": "Rule set kind",
+                "enum": [
+                  "domain",
+                  "ip"
+                ]
+              },
+              "exps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Rule set expressions"
+              },
+              "description_auto": {
+                "type": "string",
+                "description": "unused"
+              },
+              "concurrent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "socks5": {
+                "type": "string",
+                "description": "SOCKS5 proxy"
+              },
+              "so_mark": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "bind_to_device": {
+                "type": "string",
+                "description": "Outbound interface"
+              },
+              "bootstrap": {
+                "type": "string",
+                "description": "Bootstrap DNS host:port"
+              },
+              "bootstrap_version": {
+                "type": "string",
+                "description": "Bootstrap IP version",
+                "enum": [
+                  "0",
+                  "4",
+                  "6"
+                ]
+              },
+              "group": {
+                "type": "string",
+                "description": "Parent upstream group tag"
+              },
+              "tag": {
+                "type": "string",
+                "description": "Plugin tag"
+              },
+              "addr": {
+                "type": "string",
+                "description": "Upstream address"
+              },
+              "dial_addr": {
+                "type": "string",
+                "description": "Dial address host:port"
+              },
+              "idle_timeout": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600
+              },
+              "enable_pipeline": {
+                "type": "boolean"
+              },
+              "enable_http3": {
+                "type": "boolean"
+              },
+              "insecure_skip_verify": {
+                "type": "boolean"
+              },
+              "primary": {
+                "type": "string",
+                "description": "Primary plugin tag"
+              },
+              "secondary": {
+                "type": "string",
+                "description": "Secondary plugin tag"
+              },
+              "threshold": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000
+              },
+              "always_standby": {
+                "type": "boolean"
+              },
+              "sequence": {
+                "type": "string",
+                "description": "Owning sequence tag"
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Match expressions"
+              },
+              "exec": {
+                "type": "string",
+                "description": "Exec expression"
+              },
+              "protocol": {
+                "type": "string",
+                "description": "Listener protocol",
+                "enum": [
+                  "udp",
+                  "tcp",
+                  "dot",
+                  "doh",
+                  "doq"
+                ]
+              },
+              "listen": {
+                "type": "string",
+                "description": "Listen IP"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "entry": {
+                "type": "string",
+                "description": "Entry sequence tag"
+              },
+              "cert": {
+                "type": "string",
+                "description": "TLS certificate path"
+              },
+              "key": {
+                "type": "string",
+                "description": "TLS key path"
+              },
+              "path": {
+                "type": "string",
+                "description": "DoH path"
+              },
+              "src_ip_header": {
+                "type": "string",
+                "description": "DoH source IP header"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Option patch for the selected section; keys are validated against the section type by the backend."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "section",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_update"
+      }
+    },
+    {
+      "name": "config_apply",
+      "description": "Validate current UCI config, back up the deployed YAML, render /etc/mosdns/config.yaml and restart mosdns (or stop/start with restart=false); automatically rolls back the YAML if the service fails to come up. / 应用当前 UCI 配置并重启服务（失败自动回滚 YAML）。 Impact: rewrites /etc/mosdns/config.yaml and restarts the DNS service Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "restart": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_apply"
+      }
+    },
+    {
+      "name": "config_rollback",
+      "description": "Restore a YAML backup (newest if backup is omitted) and its matching UCI snapshot when available, then validate and restart mosdns. / 回滚到某个配置备份。 Impact: overwrites current YAML/UCI with a backup and restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "backup": {
+            "type": "string",
+            "description": "Backup filename from backups_list (default: newest)"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_rollback"
+      }
+    },
+    {
+      "name": "config_replace",
+      "description": "Replace the entire UCI mosdns configuration with a supplied snapshot after validation; with apply=true writes YAML and restarts mosdns. Dangerous: all current sections are replaced. / 全量替换配置。 Impact: replaces all UCI sections and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": true,
+            "description": "Complete UCI snapshot object keyed by section name"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "config_replace"
+      }
+    },
+    {
+      "name": "upstream_add",
+      "description": "Create an upstream forwarding group and optionally its servers (array of {name?, options}); with apply=true the config is applied and mosdns restarted. / 新建上游组及其服务器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New section tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description (max 256 chars)"
+              },
+              "concurrent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Number of concurrent upstream queries in this group (0-3; 0 = mosdns default 3)"
+              },
+              "socks5": {
+                "type": "string",
+                "description": "SOCKS5 proxy address, empty for none"
+              },
+              "so_mark": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "description": "Linux socket mark (SO_MARK), 0 = unset"
+              },
+              "bind_to_device": {
+                "type": "string",
+                "description": "Outbound interface name, empty = unset"
+              },
+              "bootstrap": {
+                "type": "string",
+                "description": "Bootstrap DNS server host:port, empty = none"
+              },
+              "bootstrap_version": {
+                "type": "string",
+                "description": "Bootstrap IP version",
+                "enum": [
+                  "0",
+                  "4",
+                  "6"
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Upstream group options (patch semantics: only supplied keys change; an empty value clears the option)."
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": true,
+              "description": "Server object {name?, options:{group, tag, addr, ...}}"
+            }
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_add"
+      }
+    },
+    {
+      "name": "upstream_update",
+      "description": "Patch options of an upstream group (description/concurrent/socks5/so_mark/bind_to_device/bootstrap/...); apply=true restarts mosdns. / 修改上游组。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Upstream group tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description (max 256 chars)"
+              },
+              "concurrent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Number of concurrent upstream queries in this group (0-3; 0 = mosdns default 3)"
+              },
+              "socks5": {
+                "type": "string",
+                "description": "SOCKS5 proxy address, empty for none"
+              },
+              "so_mark": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647,
+                "description": "Linux socket mark (SO_MARK), 0 = unset"
+              },
+              "bind_to_device": {
+                "type": "string",
+                "description": "Outbound interface name, empty = unset"
+              },
+              "bootstrap": {
+                "type": "string",
+                "description": "Bootstrap DNS server host:port, empty = none"
+              },
+              "bootstrap_version": {
+                "type": "string",
+                "description": "Bootstrap IP version",
+                "enum": [
+                  "0",
+                  "4",
+                  "6"
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Upstream group options (patch semantics: only supplied keys change; an empty value clears the option)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_update"
+      }
+    },
+    {
+      "name": "upstream_delete",
+      "description": "Delete an upstream group and all servers belonging to it; apply=true restarts mosdns. / 删除上游组及其服务器。 Impact: removes the group and dependent servers, then optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Upstream group tag"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_delete"
+      }
+    },
+    {
+      "name": "upstream_server_add",
+      "description": "Add an upstream server to an existing group (options.group and options.addr required; name optional); apply=true restarts mosdns. / 向上游组添加服务器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional new section tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "group": {
+                "type": "string",
+                "description": "Parent upstream group tag"
+              },
+              "tag": {
+                "type": "string",
+                "description": "Optional mosdns plugin tag for this upstream (defaults to section name)"
+              },
+              "addr": {
+                "type": "string",
+                "description": "Upstream address, e.g. udp://223.5.5.5, tcp://1.1.1.1:53, tls://dns.example:853, https://dns.example/dns-query, quic://dns.example:853, tcp+pipeline://..., tls+pipeline://..., h3://..."
+              },
+              "dial_addr": {
+                "type": "string",
+                "description": "Optional dial address override host:port"
+              },
+              "idle_timeout": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600,
+                "description": "Idle connection timeout in seconds (0 = unset)"
+              },
+              "enable_pipeline": {
+                "type": "boolean"
+              },
+              "enable_http3": {
+                "type": "boolean"
+              },
+              "insecure_skip_verify": {
+                "type": "boolean"
+              },
+              "socks5": {
+                "type": "string",
+                "description": "Per-upstream SOCKS5 proxy"
+              },
+              "so_mark": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "bind_to_device": {
+                "type": "string",
+                "description": "Outbound interface name"
+              },
+              "bootstrap": {
+                "type": "string",
+                "description": "Bootstrap DNS host:port"
+              },
+              "bootstrap_version": {
+                "type": "string",
+                "description": "Bootstrap IP version",
+                "enum": [
+                  "0",
+                  "4",
+                  "6"
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Upstream server options."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_server_add"
+      }
+    },
+    {
+      "name": "upstream_server_update",
+      "description": "Patch options of an upstream server (group/tag/addr/dial_addr/idle_timeout/pipeline/http3/TLS verification/bootstrap/...); apply=true restarts mosdns. / 修改上游服务器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Upstream server section name"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "group": {
+                "type": "string",
+                "description": "Parent upstream group tag"
+              },
+              "tag": {
+                "type": "string",
+                "description": "Optional mosdns plugin tag for this upstream (defaults to section name)"
+              },
+              "addr": {
+                "type": "string",
+                "description": "Upstream address, e.g. udp://223.5.5.5, tcp://1.1.1.1:53, tls://dns.example:853, https://dns.example/dns-query, quic://dns.example:853, tcp+pipeline://..., tls+pipeline://..., h3://..."
+              },
+              "dial_addr": {
+                "type": "string",
+                "description": "Optional dial address override host:port"
+              },
+              "idle_timeout": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600,
+                "description": "Idle connection timeout in seconds (0 = unset)"
+              },
+              "enable_pipeline": {
+                "type": "boolean"
+              },
+              "enable_http3": {
+                "type": "boolean"
+              },
+              "insecure_skip_verify": {
+                "type": "boolean"
+              },
+              "socks5": {
+                "type": "string",
+                "description": "Per-upstream SOCKS5 proxy"
+              },
+              "so_mark": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "bind_to_device": {
+                "type": "string",
+                "description": "Outbound interface name"
+              },
+              "bootstrap": {
+                "type": "string",
+                "description": "Bootstrap DNS host:port"
+              },
+              "bootstrap_version": {
+                "type": "string",
+                "description": "Bootstrap IP version",
+                "enum": [
+                  "0",
+                  "4",
+                  "6"
+                ]
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Upstream server options."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_server_update"
+      }
+    },
+    {
+      "name": "upstream_server_delete",
+      "description": "Delete an upstream server; apply=true restarts mosdns. / 删除上游服务器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Upstream server section name"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "upstream_server_delete"
+      }
+    },
+    {
+      "name": "rule_add",
+      "description": "Create a domain/ip rule set with inline expressions and optional data files; apply=true restarts mosdns. / 新建规则集。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New rule set tag"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Rule set kind",
+            "enum": [
+              "domain",
+              "ip"
+            ]
+          },
+          "exps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rule expressions"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra data files under /etc/mosdns/"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_add"
+      }
+    },
+    {
+      "name": "rule_update",
+      "description": "Patch a rule set's enabled/description/kind/exps/files; apply=true restarts mosdns. / 修改规则集。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "kind": {
+                "type": "string",
+                "description": "Rule set kind",
+                "enum": [
+                  "domain",
+                  "ip"
+                ]
+              },
+              "exps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Inline expressions: domain rules (full:/domain:/keyword:/regexp: or bare suffix) or IP/CIDR entries"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra data files under /etc/mosdns/ (absolute paths)"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Rule set options (patch semantics)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_update"
+      }
+    },
+    {
+      "name": "rule_delete",
+      "description": "Delete a rule set (references from pipeline steps will be reported as validation errors); apply=true restarts mosdns. / 删除规则集。 Impact: removes the rule set and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_delete"
+      }
+    },
+    {
+      "name": "rule_add_items",
+      "description": "Append rule items (domain/CIDR expressions) to a rule set; apply=true restarts mosdns. / 向规则集追加条目。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "New rule expressions"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_add_items"
+      }
+    },
+    {
+      "name": "rule_remove_items",
+      "description": "Remove exact rule items from a rule set; apply=true restarts mosdns. / 从规则集移除条目。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Expressions to remove"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_remove_items"
+      }
+    },
+    {
+      "name": "rule_import",
+      "description": "Bulk import rule lines from text (comments/blank lines ignored; max 2 MiB / 20000 lines) into a rule set in append or replace mode; apply=true restarts mosdns. / 批量导入规则文本。 Impact: adds or replaces many rules in one set and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "content": {
+            "type": "string",
+            "description": "Text content with one rule per line"
+          },
+          "mode": {
+            "type": "string",
+            "description": "append (default) or replace",
+            "enum": [
+              "append",
+              "replace"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind when creating the set",
+            "enum": [
+              "domain",
+              "ip"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_import"
+      }
+    },
+    {
+      "name": "rule_preset_apply",
+      "description": "Apply the built-in cn_foreign preset: create/link geosite cn, geoip cn and geosite geolocation-!cn sets and add three steps to a sequence; requires extracted geo files to exist. apply=true restarts mosdns. / 应用国内/国外分流模板。 Impact: adds rule sets and pipeline steps, optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string",
+            "description": "Preset id",
+            "enum": [
+              "cn_foreign"
+            ]
+          },
+          "sequence": {
+            "type": "string",
+            "description": "Sequence tag (default main_seq)"
+          },
+          "domestic": {
+            "type": "string",
+            "description": "Domestic upstream/sequence plugin tag (default domestic)"
+          },
+          "overseas": {
+            "type": "string",
+            "description": "Overseas upstream/sequence plugin tag (default overseas)"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "preset"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_preset_apply"
+      }
+    },
+    {
+      "name": "rule_from_geo",
+      "description": "Extract a geosite/geoip category from the installed dat into a text file and create/update a rule set referencing that file; apply=true restarts mosdns. / 从 geo 分类生成规则集。 Impact: writes an extracted rule file and updates a rule set, optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rule set tag"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Geo source kind",
+            "enum": [
+              "geosite",
+              "geoip"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "description": "Category name as listed by geo_status"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "category"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "rule_from_geo"
+      }
+    },
+    {
+      "name": "sequence_add",
+      "description": "Create a routing sequence (enabled/description/auto); apply=true restarts mosdns. / 新建 sequence。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New sequence tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "auto": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Sequence options (auto=true injects query_summary/metrics_collector/hosts/cache/ecs/ttl and reject-without-answer handling around user steps)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "sequence_add"
+      }
+    },
+    {
+      "name": "sequence_update",
+      "description": "Patch a sequence's enabled/description/auto options; apply=true restarts mosdns. / 修改 sequence。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Sequence tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "auto": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Sequence options (auto=true injects query_summary/metrics_collector/hosts/cache/ecs/ttl and reject-without-answer handling around user steps)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "sequence_update"
+      }
+    },
+    {
+      "name": "sequence_delete",
+      "description": "Delete a sequence and its steps (listeners referencing it will fail validation); apply=true restarts mosdns. / 删除 sequence 及其步骤。 Impact: removes a sequence and its steps, optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Sequence tag"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "sequence_delete"
+      }
+    },
+    {
+      "name": "step_add",
+      "description": "Append a pipeline step (matches list + exec expression) to a sequence with an order value; apply=true restarts mosdns. / 添加流水线步骤。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string",
+            "description": "Owning sequence tag"
+          },
+          "exec": {
+            "type": "string",
+            "description": "Exec expression, e.g. '$domestic' or 'accept'"
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional step tag"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Order (default max+10)"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Match expressions"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "sequence",
+          "exec"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "step_add"
+      }
+    },
+    {
+      "name": "step_update",
+      "description": "Patch a step's enabled/description/sequence/order/matches/exec; apply=true restarts mosdns. / 修改步骤。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Step section name"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "sequence": {
+                "type": "string",
+                "description": "Owning sequence tag"
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000,
+                "description": "Execution order inside the sequence (ascending)"
+              },
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "mosdns match expressions, e.g. 'qname cn_domain', 'qtype 1 28', 'has_resp', '!qname keyword:ads'; empty = match all"
+              },
+              "exec": {
+                "type": "string",
+                "description": "mosdns exec expression, e.g. 'accept', '$forward_tag', 'ttl 60-3600', 'goto tag'"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Pipeline step options (patch semantics)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "step_update"
+      }
+    },
+    {
+      "name": "step_delete",
+      "description": "Delete a pipeline step; apply=true restarts mosdns. / 删除步骤。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Step section name"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "step_delete"
+      }
+    },
+    {
+      "name": "step_move",
+      "description": "Move a step up/down inside its sequence by swapping order with its neighbour; apply=true restarts mosdns. / 调整步骤顺序。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Step section name"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Move direction",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "direction"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "step_move"
+      }
+    },
+    {
+      "name": "listener_add",
+      "description": "Create a DNS listener (udp/tcp/dot/doh/doq) with listen IP, port and entry sequence; TLS listeners require cert/key. apply=true restarts mosdns. / 新建监听器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Optional listener tag"
+          },
+          "protocol": {
+            "type": "string",
+            "description": "Protocol",
+            "enum": [
+              "udp",
+              "tcp",
+              "dot",
+              "doh",
+              "doq"
+            ]
+          },
+          "listen": {
+            "type": "string",
+            "description": "Listen IP address"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "entry": {
+            "type": "string",
+            "description": "Entry sequence tag"
+          },
+          "cert": {
+            "type": "string",
+            "description": "TLS cert path (dot/doh/doq)"
+          },
+          "key": {
+            "type": "string",
+            "description": "TLS key path (dot/doh/doq)"
+          },
+          "path": {
+            "type": "string",
+            "description": "DoH path"
+          },
+          "src_ip_header": {
+            "type": "string",
+            "description": "DoH source IP header"
+          },
+          "idle_timeout": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "protocol",
+          "listen",
+          "port",
+          "entry"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "listener_add"
+      }
+    },
+    {
+      "name": "listener_update",
+      "description": "Patch a listener's enabled/description/protocol/listen/port/entry/cert/key/path/src_ip_header/idle_timeout; apply=true restarts mosdns. / 修改监听器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Listener section name"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "protocol": {
+                "type": "string",
+                "description": "Listener protocol",
+                "enum": [
+                  "udp",
+                  "tcp",
+                  "dot",
+                  "doh",
+                  "doq"
+                ]
+              },
+              "listen": {
+                "type": "string",
+                "description": "Listen IP address (e.g. 0.0.0.0 or ::)"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "entry": {
+                "type": "string",
+                "description": "Entry sequence tag"
+              },
+              "cert": {
+                "type": "string",
+                "description": "TLS certificate path (required for dot/doh/doq)"
+              },
+              "key": {
+                "type": "string",
+                "description": "TLS private key path (required for dot/doh/doq)"
+              },
+              "path": {
+                "type": "string",
+                "description": "DoH HTTP path (e.g. /dns-query)"
+              },
+              "src_ip_header": {
+                "type": "string",
+                "description": "HTTP header carrying the client source IP (DoH)"
+              },
+              "idle_timeout": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600,
+                "description": "TLS/HTTP idle timeout in seconds"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Listener options (patch semantics)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "listener_update"
+      }
+    },
+    {
+      "name": "listener_delete",
+      "description": "Delete a listener; apply=true restarts mosdns. / 删除监听器。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Listener section name"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "listener_delete"
+      }
+    },
+    {
+      "name": "fallback_add",
+      "description": "Create a fallback plugin pointing at primary and secondary plugins with an optional threshold (ms); apply=true restarts mosdns. / 新建 fallback。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New fallback tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "primary": {
+                "type": "string",
+                "description": "Primary plugin tag (sequence/forward/...)"
+              },
+              "secondary": {
+                "type": "string",
+                "description": "Secondary plugin tag"
+              },
+              "threshold": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000,
+                "description": "Fallback threshold in milliseconds (default 500)"
+              },
+              "always_standby": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "primary",
+              "secondary"
+            ],
+            "additionalProperties": false,
+            "description": "Fallback plugin options."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "fallback_add"
+      }
+    },
+    {
+      "name": "fallback_update",
+      "description": "Patch a fallback's enabled/description/primary/secondary/threshold/always_standby; apply=true restarts mosdns. / 修改 fallback。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Fallback tag"
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "primary": {
+                "type": "string",
+                "description": "Primary plugin tag (sequence/forward/...)"
+              },
+              "secondary": {
+                "type": "string",
+                "description": "Secondary plugin tag"
+              },
+              "threshold": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000,
+                "description": "Fallback threshold in milliseconds (default 500)"
+              },
+              "always_standby": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Fallback option patch"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "fallback_update"
+      }
+    },
+    {
+      "name": "fallback_delete",
+      "description": "Delete a fallback plugin; apply=true restarts mosdns. / 删除 fallback。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Fallback tag"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "fallback_delete"
+      }
+    },
+    {
+      "name": "hosts_update",
+      "description": "Update the hosts section (inline entries and extra files); apply=true restarts mosdns. / 修改 hosts。 Impact: modifies UCI and optionally restarts mosdns Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string",
+                "description": "Free-form description"
+              },
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Inline hosts entries, e.g. 'example.com 192.0.2.1' (RFC 5737 example address)"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra hosts files under /etc/mosdns/"
+              }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "description": "Hosts options (patch semantics)."
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "options"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "hosts_update"
+      }
+    },
+    {
+      "name": "geo_update",
+      "description": "Download geosite.dat and/or geoip.dat from the configured URL(s) or a custom URL, validate them, keep a backup and optionally extract selected categories (kind must be geosite or geoip when categories are given). Uses the network. / 下载并校验 geo 数据，失败回滚。 Impact: replaces installed geo data files and extracts rule text; uses network Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "all (default), geosite or geoip",
+            "enum": [
+              "all",
+              "geosite",
+              "geoip"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Override download URL (only with kind geosite or geoip)"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional categories to extract after update (requires kind geosite/geoip)"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "geo_update"
+      }
+    },
+    {
+      "name": "geo_extract",
+      "description": "Extract one geosite/geoip category from the installed dat file into /etc/mosdns/geo/<kind>/<slug>.txt. / 提取一个 geo 分类为文本规则文件。 Impact: writes extracted rule text under /etc/mosdns/geo Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Geo source kind",
+            "enum": [
+              "geosite",
+              "geoip"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "description": "Category name"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "kind",
+          "category"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "geo_extract"
+      }
+    },
+    {
+      "name": "geo_rollback",
+      "description": "Restore a backed-up geosite/geoip dat file (newest if backup omitted). / 回滚 geo 数据备份。 Impact: replaces the installed geo dat file Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Geo source kind",
+            "enum": [
+              "geosite",
+              "geoip"
+            ]
+          },
+          "backup": {
+            "type": "string",
+            "description": "Backup filename (default newest)"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "geo_rollback"
+      }
+    },
+    {
+      "name": "geo_schedule_apply",
+      "description": "Enable/disable automatic geo updates and configure time (HH:MM) and daily/weekly schedule; updates UCI and /etc/crontabs/root markers. / 配置自动更新定时任务。 Impact: modifies UCI and root crontab Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "auto_time": {
+            "type": "string",
+            "description": "HH:MM 24h"
+          },
+          "auto_days": {
+            "type": "string",
+            "description": "Schedule",
+            "enum": [
+              "daily",
+              "weekly"
+            ]
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "geo_schedule_apply"
+      }
+    },
+    {
+      "name": "cache_flush",
+      "description": "Flush the mosdns DNS cache through its API (clears cached answers immediately). / 清空缓存。 Impact: clears all cached DNS entries Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "cache_flush"
+      }
+    },
+    {
+      "name": "log_clear",
+      "description": "Clear mosdns logs: all deletes the log file; query removes query summary lines while keeping other lines; service deletes the file (same as all). / 清空日志。 Impact: deletes log content (query mode removes query summary lines) Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "all (default), service or query",
+            "enum": [
+              "all",
+              "service",
+              "query"
+            ]
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "log_clear"
+      }
+    },
+    {
+      "name": "service_action",
+      "description": "Start, stop, restart or reload the mosdns procd service; stopping breaks DNS resolution for clients using it. / 启停/重启服务。 Impact: changes DNS service availability Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Service action",
+            "enum": [
+              "start",
+              "stop",
+              "restart",
+              "reload"
+            ]
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "service_action"
+      }
+    },
+    {
+      "name": "service_autostart",
+      "description": "Enable or disable mosdns start on boot via the init script. / 开关开机自启。 Impact: changes boot-time service state Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "service_autostart"
+      }
+    },
+    {
+      "name": "mcp_set_enabled",
+      "description": "Enable or disable the optional MCP integration. Enabling deploys the mosdns MCP tool declaration and hints into /usr/share/mcp (requires the mcpd/mcp-hints-core packages); disabling removes the deployed declaration/hints and asks mcpd to reload. Does not restart mosdns. / 开关 MCP 集成：启用时部署工具声明与 hints（需已安装 mcpd/mcp-hints-core），停用时移除并请求 mcpd 重载；不重启 mosdns。 Impact: installs or removes this plugin's MCP tool declaration and hints under /usr/share/mcp Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "mcp_set_enabled"
+      }
+    },
+    {
+      "name": "core_update",
+      "description": "Download the latest official mosdns core binary for this CPU architecture from the configured mirror URLs, verify its version and ELF header, back up the current /usr/bin/mosdns and replace it atomically, then restart mosdns; restores the previous binary and restarts it if the new binary fails to start. The task runs in the background (poll core_status). / 后台下载并升级 mosdns 核心：校验版本与 ELF、备份旧二进制、原子替换并重启服务，失败自动恢复旧版本。 Impact: replaces /usr/bin/mosdns and restarts the DNS service (automatic rollback on startup failure) Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "core_update"
+      }
+    },
+    {
+      "name": "core_config_update",
+      "description": "Update the core version check URL and core download URL list (placeholders ${arch}, ${Arch}, ${version}, ${latest_ver}); does not restart mosdns. / 保存核心版本检测 URL 与核心下载链接模板；不重启 mosdns。 Impact: modifies UCI core settings (does not restart mosdns) Requires user confirmation (ACL confirm). / 写操作，需用户确认。",
+      "readonly": false,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "version_url": {
+            "type": "string",
+            "description": "Version check URL (required)"
+          },
+          "update_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Core download URL templates (empty uses defaults)"
+          },
+          "approval": {
+            "type": "string",
+            "description": "Approval id returned by the confirm gate; after the user approves, retry the same call with this value. / 确认流程返回的审批号，用户批准后带此字段重试。"
+          }
+        },
+        "required": [
+          "version_url",
+          "update_urls"
+        ],
+        "additionalProperties": false
+      },
+      "ubus": {
+        "object": "mosdns",
+        "method": "core_config_update"
+      }
+    }
+  ]
+}

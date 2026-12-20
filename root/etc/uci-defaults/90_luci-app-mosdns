@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# [意图] Generate /etc/mosdns/config.yaml from UCI once after installation,
+# replacing the legacy mosdns package sample config that is not valid for 5.3.3.
+[ -x /usr/bin/ucode ] || exit 0
+[ -f /etc/config/mosdns ] || exit 0
+mkdir -p /etc/mosdns
+/usr/bin/ucode /usr/share/mosdns/render.uc /etc/mosdns/config.yaml >/dev/null 2>&1 || true
+exit 0

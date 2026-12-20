@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# /etc/config/mosdns — luci-app-mosdns UCI configuration
+# [意图] Single source of truth for the LuCI/MCP backends; the backend renders
+# /etc/mosdns/config.yaml from this file on apply.
+
+config main 'main'
+	option log_level 'info'
+	option log_file '/tmp/mosdns.log'
+	option log_production '0'
+	option api_listen '127.0.0.1:9091'
+	option query_log '1'
+
+config cache 'cache'
+	option enabled '1'
+	option size '4096'
+	option lazy_cache_ttl '0'
+	option dump_file ''
+	option dump_interval '600'
+	option ttl_mode 'off'
+	option ttl_fix '600'
+	option ttl_min '300'
+	option ttl_max '3600'
+
+config ecs 'ecs'
+	option enabled '0'
+	option forward '0'
+	option send '0'
+	option preset ''
+	option mask4 '24'
+	option mask6 '48'
+
+config hosts 'hosts'
+	option enabled '1'
+
+config geo 'geo'
+	option enabled '1'
+	option auto_update '0'
+	option auto_time '04:00'
+	option auto_days 'daily'
+
+# MCP 集成（可选，默认关闭；启用后由后端把 /usr/share/mosdns/mcp/ 下的声明部署到 /usr/share/mcp/）
+config mcp 'mcp'
+	option enabled '0'
+
+# 核心升级源（可选自定义；空下载列表表示使用内置默认链接）
+# Core update sources (optional; an empty update_urls list uses built-in defaults)
+config core 'core'
+	list update_urls 'https://github.com/IrineSistiana/mosdns/releases/latest/download/mosdns-linux-${arch}.zip'
+	list update_urls 'https://github.com/IrineSistiana/mosdns/releases/download/${version}/mosdns-linux-${arch}.zip'
+	option version_url 'https://github.com/IrineSistiana/mosdns/releases/latest'
+
+# 域名集合：国内域名走国内组 / Domain set: mainland domains use the domestic group
+config set 'set_cn_domain'
+	option enabled '1'
+	option kind 'domain'
+	list exps 'domain:cn'
+
+config upstream 'domestic'
+	option enabled '1'
+	option description '国内上游组 / Domestic upstream group'
+	option concurrent '2'
+
+config upstream_server 'domestic_1'
+	option enabled '1'
+	option group 'domestic'
+	option addr 'udp://223.5.5.5:53'
+
+config upstream_server 'domestic_2'
+	option enabled '1'
+	option group 'domestic'
+	option addr 'tcp://119.29.29.29:53'
+
+config upstream 'overseas'
+	option enabled '1'
+	option description '默认上游组 / Default upstream group'
+	option concurrent '2'
+
+config upstream_server 'overseas_1'
+	option enabled '1'
+	option group 'overseas'
+	option addr 'https://1.1.1.1/dns-query'
+
+config upstream_server 'overseas_2'
+	option enabled '1'
+	option group 'overseas'
+	option addr 'https://8.8.8.8/dns-query'
+
+config sequence 'main_seq'
+	option enabled '1'
+	option auto '1'
+
+config step 'main_cn'
+	option enabled '1'
+	option sequence 'main_seq'
+	option order '10'
+	list matches 'qname $set_cn_domain'
+	option exec '$domestic'
+
+config step 'main_accept'
+	option enabled '1'
+	option sequence 'main_seq'
+	option order '20'
+	list matches 'has_resp'
+	option exec 'accept'
+
+config step 'main_overseas'
+	option enabled '1'
+	option sequence 'main_seq'
+	option order '30'
+	option exec '$overseas'
+
+config listener 'lan_udp'
+	option enabled '1'
+	option protocol 'udp'
+	option listen '0.0.0.0'
+	option port '5335'
+	option entry 'main_seq'
+
+config listener 'lan_tcp'
+	option enabled '1'
+	option protocol 'tcp'
+	option listen '0.0.0.0'
+	option port '5335'
+	option entry 'main_seq'

@@ -1,0 +1,3137 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// luci-app-mosdns rpcd/ubus backend
+// LuCI 与可选 MCP 集成共用的唯一后端入口。
+// Shared by LuCI and the optional MCP integration so both paths behave identically.
+'use strict';
+
+import { readfile, writefile, access, stat, lsdir, mkdir, mkdtemp, rmdir, rename, unlink, chmod, popen } from 'fs';
+import { cursor } from 'uci';
+import { connect as ubus_connect } from 'ubus';
+import * as lib from '/usr/share/mosdns/lib.uc';
+
+const UCI_PKG = 'mosdns';
+const UCI_FILE = '/etc/config/mosdns';
+const CONFIG_YAML = '/etc/mosdns/config.yaml';
+const MOSDNS_BIN = '/usr/bin/mosdns';
+const HELPER_BIN = '/usr/sbin/mosdns-helper';
+const INIT_SCRIPT = '/etc/init.d/mosdns';
+const BACKUP_DIR = '/etc/mosdns/backups';
+const GEO_ROOT = '/etc/mosdns/geo';
+const GEO_SOURCE_DIR = GEO_ROOT + '/source';
+const GEO_BACKUP_PREFIX = 'geo-';
+const CRON_FILE = '/etc/crontabs/root';
+const CRON_BEGIN = '# BEGIN luci-app-mosdns geo-update';
+const CRON_END = '# END luci-app-mosdns geo-update';
+const CRON_LINE_TAG = 'luci-app-mosdns';
+const STATS_FILE = '/var/run/mosdns_ui_stats.json';
+const MAX_READ_BYTES = 2097152;
+const MAX_EXPORT_BYTES = 1048576;
+const MCP_STAGE_PLUGIN = '/usr/share/mosdns/mcp/plugins/mosdns.json';
+const MCP_STAGE_HINTS = '/usr/share/mosdns/mcp/hints/mosdns.json';
+const MCP_STAGE_ACL_READ = '/usr/share/mosdns/mcp/acl/90-mosdns-read.acl';
+const MCP_STAGE_ACL_WRITE = '/usr/share/mosdns/mcp/acl/90-mosdns-write.acl';
+const MCP_PLUGIN_DIR = '/usr/share/mcp/plugins';
+const MCP_HINTS_DIR = '/usr/share/mcp/hints/core';
+const MCP_ACTIVE_PLUGIN = '/usr/share/mcp/plugins/mosdns.json';
+const MCP_ACTIVE_HINTS = '/usr/share/mcp/hints/core/mosdns.json';
+const MCPD_BIN = '/usr/sbin/mcpd';
+const CORE_JOB = '/usr/share/mosdns/core-update.uc';
+const CORE_STATUS_FILE = '/var/run/mosdns-core-update.json';
+const CORE_REQUEST_FILE = '/var/run/mosdns-core-update.request.json';
+const CORE_LOCK_DIR = '/var/run/mosdns-core-update.lock';
+const CORE_BACKUP_DIR = '/etc/mosdns/backups';
+
+// ---------- generic helpers / 通用工具 ----------
+
+function mkerr(msg) {
+	return { ok: false, error: '' + msg };
+}
+
+function arg(req, name, def) {
+	if (req == null || req.args == null || req.args[name] == null) return def;
+	return req.args[name];
+}
+
+function copy_val(v) {
+	let t = type(v);
+	if (t == 'array') {
+		let a = [];
+		for (let i = 0; i < length(v); i++) push(a, copy_val(v[i]));
+		return a;
+	}
+	if (t == 'object') {
+		let o = {};
+		for (let k in v) o[k] = copy_val(v[k]);
+		return o;
+	}
+	return v;
+}
+
+function safe_trim(v) {
+	return trim('' + (v == null ? '' : v));
+}
+
+function exists(path) {
+	return access(path) == true;
+}
+
+function ensure_dir(path) {
+	if (exists(path)) return true;
+	if (mkdir(path) == true || exists(path)) return true;
+	return false;
+}
+
+function read_text(path) {
+	if (!exists(path)) return null;
+	let c = readfile(path);
+	return c == null ? null : '' + c;
+}
+
+function unique_tmp(path) {
+	let base = path + '.tmp-' + time();
+	if (!exists(base)) return base;
+	let i = 1;
+	while (exists(base + '-' + i)) i++;
+	return base + '-' + i;
+}
+
+// 原子写入：先写临时文件再 rename；失败不影响旧文件。
+function write_atomic(path, content, mode) {
+	let tmp = unique_tmp(path);
+	// fs.writefile() returns bytes written (null on error) in OpenWrt ucode-mod-fs
+	// （返回写入字节数而非布尔值）
+	let wret = writefile(tmp, content);
+	if (wret == null || wret == false) {
+		if (exists(tmp)) unlink(tmp);
+		return false;
+	}
+	if (mode != null) chmod(tmp, mode);
+	if (rename(tmp, path) != true) {
+		unlink(tmp);
+		return false;
+	}
+	return true;
+}
+
+// [意图] OpenWrt 目标机的 ucode fs.popen() 只接受命令字符串，不支持 argv 数组
+// （传数组会返回 null 且无报错），因此这里逐项做 POSIX 单引号转义后再拼接。
+// [Intent] Target OpenWrt ucode's fs.popen() accepts only a command string,
+// not an argv array (an array yields null without error), so quote every
+// argument for POSIX sh before joining.
+function shell_quote(arg) {
+	let parts = split('' + arg, "'");
+	return "'" + join("'\\''", parts) + "'";
+}
+
+function run_argv(argv) {
+	let words = [];
+	for (let i = 0; i < length(argv); i++) push(words, shell_quote(argv[i]));
+	let p = null;
+	try { p = popen(join(' ', words), 'r'); } catch (e) { return { code: -1, output: '' + e }; }
+	if (p == null) return { code: -1, output: '' };
+	let out = p.read('all');
+	if (out == null) out = '';
+	let rc = p.close();
+	if (type(rc) != 'int') rc = rc == true ? 0 : (rc == false ? 1 : -1);
+	return { code: rc, output: '' + out };
+}
+
+function run_shell_script(script, argv) {
+	let a = ['/bin/sh', '-c', script, 'sh'];
+	for (let i = 0; i < length(argv); i++) push(a, '' + argv[i]);
+	return run_argv(a);
+}
+
+function now_ts() {
+	let l = localtime();
+	return sprintf('%04d%02d%02d-%02d%02d%02d', l.year, l.mon, l.mday, l.hour, l.min, l.sec);
+}
+
+function valid_tag(s) {
+	return type(s) == 'string' && match(s, /^[A-Za-z][A-Za-z0-9_]{0,63}$/) != null;
+}
+
+function valid_name(s) {
+	return valid_tag(s);
+}
+
+function safe_backup_name(s) {
+	return type(s) == 'string' && match(s, /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/) != null;
+}
+
+function str_list(v) {
+	let arr = lib.list_of(v);
+	let out = [];
+	for (let i = 0; i < length(arr); i++) {
+		let s = safe_trim(arr[i]);
+		if (s != '') push(out, s);
+	}
+	return out;
+}
+
+function list_contains(arr, needle) {
+	for (let i = 0; i < length(arr); i++) if (arr[i] == needle) return true;
+	return false;
+}
+
+function unique_list(arr) {
+	let out = [];
+	for (let i = 0; i < length(arr); i++) if (!list_contains(out, arr[i])) push(out, arr[i]);
+	return out;
+}
+
+// ---------- UCI helpers / UCI 辅助 ----------
+
+function read_cfg() {
+	let u = cursor();
+	let all = u.get_all(UCI_PKG);
+	if (all == null) return null;
+	return all;
+}
+
+function section_names(cfg, type_) {
+	let out = [];
+	for (let k in cfg) {
+		let s = cfg[k];
+		if (type(s) == 'object' && s['.type'] == type_) push(out, k);
+	}
+	// sort by .index then name (stable, insertion sort)
+	for (let i = 1; i < length(out); i++) {
+		let cur = out[i];
+		let j = i - 1;
+		while (j >= 0) {
+			let a = cfg[out[j]], b = cfg[cur];
+			let ai = a['.index'] == null ? 999999 : int(a['.index']);
+			let bi = b['.index'] == null ? 999999 : int(b['.index']);
+			if (ai < bi || (ai == bi && out[j] <= cur)) break;
+			out[j + 1] = out[j];
+			j--;
+		}
+		out[j + 1] = cur;
+	}
+	return out;
+}
+
+function first_section(cfg, type_) {
+	let n = section_names(cfg, type_);
+	return length(n) > 0 ? n[0] : null;
+}
+
+function next_index(cfg) {
+	let max = 0;
+	for (let k in cfg) {
+		let s = cfg[k];
+		if (type(s) == 'object' && s['.index'] != null) {
+			let n = int(s['.index']);
+			if (n > max) max = n;
+		}
+	}
+	return max + 1;
+}
+
+function gen_name(cfg, prefix) {
+	let i = 1;
+	while (cfg[prefix + i] != null) i++;
+	return prefix + i;
+}
+
+function known_type(t) {
+	let types = lib.section_types();
+	for (let i = 0; i < length(types); i++) if (types[i] == t) return true;
+	return false;
+}
+
+function set_options(cand, name, stype, options) {
+	if (type(options) != 'object') return 'options must be an object';
+	let sec = cand[name];
+	if (sec == null) return 'section not found';
+	for (let k in options) {
+		if (substr(k, 0, 1) == '.') return 'invalid option name ' + k;
+		if (lib.option_spec(stype, k) == null) return 'unknown option ' + k + ' for section type ' + stype;
+		let v = options[k];
+		if (v == null) { delete sec[k]; continue; }
+		let t = type(v);
+		if (t == 'bool') v = v ? '1' : '0';
+		else if (t == 'int') v = '' + v;
+		else if (t == 'double') return 'option ' + k + ' must be an integer, not a fraction';
+		else if (t == 'array') {
+			let a = [];
+			for (let i = 0; i < length(v); i++) {
+				let it = v[i];
+				if (it == null) continue;
+				let itt = type(it);
+				if (itt == 'object' || itt == 'array' || itt == 'bool') return 'option ' + k + ' must be a list of strings';
+				push(a, '' + it);
+			}
+			v = a;
+		} else if (t != 'string') return 'invalid value type for option ' + k;
+		sec[k] = v;
+	}
+	return null;
+}
+
+function new_section(cand, name, stype) {
+	let sec = { '.type': stype, '.name': name, '.anonymous': false, '.index': next_index(cand) };
+	cand[name] = sec;
+	return sec;
+}
+
+function redact_cfg(cfg) {
+	let out = copy_val(cfg);
+	for (let name in out) {
+		let s = out[name];
+		if (type(s) == 'object' && s['.type'] == 'upstream_server' && s.socks5 != null && s.socks5 != '') s.socks5 = '***';
+		if (type(s) == 'object' && s['.type'] == 'upstream' && s.socks5 != null && s.socks5 != '') s.socks5 = '***';
+	}
+	return out;
+}
+
+function redact_text(s) {
+	if (s == null) return '';
+	s = '' + s;
+	s = replace(s, /([A-Za-z0-9_]*)(password|passwd|token|secret|api_key|apikey)([A-Za-z0-9_]*)(["']?[ \t]*[:=][ \t]*["']?)([^"', \t}]+)/gi, '$1$2$3$4***');
+	s = replace(s, /([a-z][a-z0-9+.-]*:\/\/)([^\/ \t@]+)@/gi, '$1***@');
+	s = replace(s, /socks5=[^ \t]+@/gi, 'socks5=***@');
+	return s;
+}
+
+function write_opt(u, secname, opt, v) {
+	let t = type(v);
+	if (v == null) return null;
+	if (t == 'bool') v = v ? '1' : '0';
+	else if (t == 'int' || t == 'double') v = '' + v;
+	else if (t == 'array') {
+		let arr = [];
+		for (let i = 0; i < length(v); i++) {
+			let it = v[i];
+			if (it == null) continue;
+			push(arr, '' + it);
+		}
+		if (length(arr) == 0) return null;
+		// NOTE: keep single-element lists as arrays; uci.set() with an array
+		// creates a UCI list even for one element (required by lib.uc).
+		// 单元素也必须保持数组，否则 UCI 会退化成 option 并被 lib.uc 拒绝。
+		v = arr;
+	} else if (t != 'string') {
+		return 'unsupported value type for ' + secname + '.' + opt;
+	}
+	if (!u.set(UCI_PKG, secname, opt, v)) return 'failed to set ' + secname + '.' + opt;
+	return null;
+}
+
+// 全量重写 UCI：保留 section 顺序（按 .index），所有值来自候选配置对象。
+function write_full_uci(cand) {
+	let u = cursor();
+	let old = u.get_all(UCI_PKG);
+	if (old != null) {
+		for (let name in old) {
+			if (name == '.meta') continue;
+			if (!u.delete(UCI_PKG, name)) return "failed to delete section '" + name + "'";
+		}
+	}
+	let names = [];
+	for (let k in cand) {
+		let s = cand[k];
+		if (type(s) == 'object' && s['.type'] != null) push(names, k);
+	}
+	for (let i = 1; i < length(names); i++) {
+		let cur = names[i];
+		let j = i - 1;
+		while (j >= 0) {
+			let ai = cand[names[j]]['.index'] == null ? 999999 : int(cand[names[j]]['.index']);
+			let bi = cand[cur]['.index'] == null ? 999999 : int(cand[cur]['.index']);
+			if (ai < bi || (ai == bi && names[j] <= cur)) break;
+			names[j + 1] = names[j];
+			j--;
+		}
+		names[j + 1] = cur;
+	}
+	for (let n = 0; n < length(names); n++) {
+		let name = names[n];
+		let sec = cand[name];
+		let stype = sec['.type'];
+		if (!valid_tag(name)) return "invalid section name '" + name + "'";
+		if (!known_type(stype)) return "unknown section type '" + stype + "'";
+		if (!u.set(UCI_PKG, name, stype)) return "failed to create section '" + name + "'";
+		for (let opt in sec) {
+			if (substr(opt, 0, 1) == '.') continue;
+			let err = write_opt(u, name, opt, sec[opt]);
+			if (err != null) return err;
+		}
+	}
+	if (!u.commit(UCI_PKG)) {
+		let e = u.error();
+		u.revert(UCI_PKG);
+		return 'uci commit failed (code ' + (e == null ? '?' : e) + ')';
+	}
+	return null;
+}
+
+// ---------- backups / 备份 ----------
+
+function list_backups(prefix, suffix) {
+	let out = [];
+	if (!exists(BACKUP_DIR)) return out;
+	let names = lsdir(BACKUP_DIR);
+	if (names == null) return out;
+	for (let i = 0; i < length(names); i++) {
+		let n = '' + names[i];
+		if (substr(n, 0, length(prefix) + 1) != prefix + '-') continue;
+		if (length(n) <= length(suffix) || substr(n, length(n) - length(suffix)) != suffix) continue;
+		push(out, n);
+	}
+	// descending by name (timestamp prefix)
+	for (let i = 1; i < length(out); i++) {
+		let cur = out[i], j = i - 1;
+		while (j >= 0 && out[j] < cur) { out[j + 1] = out[j]; j--; }
+		out[j + 1] = cur;
+	}
+	return out;
+}
+
+function rotate_backups(prefix, suffix, keep) {
+	let names = list_backups(prefix, suffix);
+	for (let i = keep; i < length(names); i++) unlink(BACKUP_DIR + '/' + names[i]);
+}
+
+function backup_file_ts(path, prefix, suffix, ts) {
+	if (!ensure_dir(BACKUP_DIR)) return null;
+	let name = prefix + '-' + (ts == null ? now_ts() : ts) + suffix;
+	let i = 1;
+	while (exists(BACKUP_DIR + '/' + name)) { name = prefix + '-' + (ts == null ? now_ts() : ts) + '-' + i + suffix; i++; }
+	let content = read_text(path);
+	if (content == null) return null;
+	let wret = writefile(BACKUP_DIR + '/' + name, content);
+	if (wret == null || wret == false) return null;
+	chmod(BACKUP_DIR + '/' + name, 0o600);
+	rotate_backups(prefix, suffix, 20);
+	return name;
+}
+
+function backup_file(path, prefix, suffix) {
+	return backup_file_ts(path, prefix, suffix, null);
+}
+
+// ---------- mosdns engine / mosdns 引擎辅助 ----------
+
+function mosdns_version() {
+	if (!exists(MOSDNS_BIN)) return '';
+	let r = run_argv([MOSDNS_BIN, 'version']);
+	let lines = split(safe_trim(r.output), '\n');
+	for (let i = 0; i < length(lines); i++) {
+		let l = safe_trim(lines[i]);
+		if (l != '') return l;
+	}
+	return '';
+}
+
+function engine_check_yaml(yaml) {
+	if (!exists(MOSDNS_BIN)) return { ok: false, error: 'mosdns binary not found at ' + MOSDNS_BIN, output: '' };
+	let tmp = mkdtemp('/tmp/mosdns-check-XXXXXX');
+	if (tmp == null) return { ok: false, error: 'mkdtemp failed', output: '' };
+	let cfgPath = tmp + '/config.yaml';
+	let logPath = tmp + '/mosdns.log';
+	let wret = writefile(cfgPath, yaml);
+	if (wret == null || wret == false) { rmdir(tmp); return { ok: false, error: 'failed to write temp config', output: '' }; }
+	let script = 'c="$1"; d="$2"; l="$3"; b="$4"; "$b" start -c "$c" -d "$d" >"$l" 2>&1 & p=$!; sleep 1; if kill -0 "$p" 2>/dev/null; then kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; exit 124; fi; wait "$p"; exit $?';
+	let r = run_shell_script(script, [cfgPath, tmp, logPath, MOSDNS_BIN]);
+	let log = read_text(logPath);
+	let out = log == null ? safe_trim(r.output) : safe_trim(log);
+	if (exists(cfgPath)) unlink(cfgPath);
+	if (exists(logPath)) unlink(logPath);
+	rmdir(tmp);
+	if (r.code == 124) return { ok: true, output: '' };
+	return { ok: false, error: 'mosdns rejected the config (exit ' + r.code + ')', output: out };
+}
+
+function engine_check(cand) {
+	let c2 = copy_val(cand);
+	for (let name in c2) {
+		let s = c2[name];
+		if (type(s) == 'object' && s['.type'] == 'main') s.log_file = '';
+	}
+	let b2;
+	try { b2 = lib.build(c2, { no_servers: true }); } catch (e) { return { ok: false, error: 'build failed: ' + e, output: '' }; }
+	if (!b2.ok) return { ok: false, error: 'config validation failed', output: join('\n', b2.errors) };
+	return engine_check_yaml(b2.yaml);
+}
+
+// ---------- service status / 服务状态 ----------
+
+function pid_from_ubus() {
+	try {
+		let conn = ubus_connect();
+		if (conn == null) return null;
+		let r = conn.call('service', 'list', { name: 'mosdns' });
+		if (r == null || type(r) != 'object') return null;
+		let obj = r['mosdns'];
+		if (obj == null || type(obj) != 'object') return null;
+		let inst = obj['instances'];
+		if (inst == null) return null;
+		if (type(inst) == 'object') {
+			for (let k in inst) {
+				let v = inst[k];
+				if (v != null && type(v) == 'object' && v.pid != null && int(v.pid) > 0) return int(v.pid);
+			}
+		} else if (type(inst) == 'array') {
+			for (let i = 0; i < length(inst); i++) {
+				let v = inst[i];
+				if (v != null && type(v) == 'object' && v.pid != null && int(v.pid) > 0) return int(v.pid);
+			}
+		}
+	} catch (e) {}
+	return null;
+}
+
+function scan_pid() {
+	let names = lsdir('/proc');
+	if (names == null) return null;
+	for (let i = 0; i < length(names); i++) {
+		let n = '' + names[i];
+		if (match(n, /^[0-9]+$/) == null) continue;
+		let comm = read_text('/proc/' + n + '/comm');
+		if (comm != null && safe_trim(comm) == 'mosdns') return int(n);
+	}
+	return null;
+}
+
+function probe_running() {
+	return pid_from_ubus() != null || scan_pid() != null;
+}
+
+function proc_info(pid) {
+	let out = { uptime_seconds: null, memory_kb: null };
+	try {
+		let up = read_text('/proc/uptime');
+		let statText = read_text('/proc/' + pid + '/stat');
+		if (up != null && statText != null) {
+			let uparts = split(safe_trim(up), ' ');
+			let sysUp = +uparts[0];
+			let idx = 0;
+			// find last ')': scan from end for the comm delimiter
+			let rest = statText;
+			let p = length(statText);
+			for (let i = length(statText) - 1; i >= 0; i--) {
+				if (substr(statText, i, 1) == ')') { p = i; break; }
+			}
+			rest = substr(statText, p + 2);
+			let parts = split(rest, ' ');
+			if (length(parts) > 19) {
+				let startTicks = +parts[19];
+				let sec = sysUp - startTicks / 100;
+				if (sec < 0) sec = 0;
+				out.uptime_seconds = int(sec);
+			}
+		}
+		let status = read_text('/proc/' + pid + '/status');
+		if (status != null) {
+			let lines = split(status, '\n');
+			for (let i = 0; i < length(lines); i++) {
+				if (substr(lines[i], 0, 6) == 'VmRSS:') {
+					let parts = split(safe_trim(lines[i]), ' ');
+					for (let j = 1; j < length(parts); j++) {
+						if (match(parts[j], /^[0-9]+$/) != null) { out.memory_kb = int(parts[j]); break; }
+					}
+					break;
+				}
+			}
+		}
+	} catch (e) {}
+	return out;
+}
+
+function service_status() {
+	let pid = pid_from_ubus();
+	if (pid == null) pid = scan_pid();
+	let st = {
+		running: pid != null,
+		pid: pid,
+		enabled: exists('/etc/rc.d/S99mosdns'),
+		uptime_seconds: null,
+		memory_kb: null
+	};
+	if (pid != null) {
+		let pi = proc_info(pid);
+		st.uptime_seconds = pi.uptime_seconds;
+		st.memory_kb = pi.memory_kb;
+	}
+	return st;
+}
+
+function dnsmasq_status(cfg) {
+	let out = { configured: false, enabled: false, ports: [], listener_ports: [], conflict: false, hint: '' };
+	let lports = [];
+	if (cfg != null) {
+		let names = section_names(cfg, 'listener');
+		for (let i = 0; i < length(names); i++) {
+			let s = cfg[names[i]];
+			if (s.enabled != null && !lib.to_bool(s.enabled)) continue;
+			let p = s.port == null ? 5335 : int(s.port);
+			if (!list_contains(lports, p)) push(lports, p);
+		}
+	}
+	out.listener_ports = lports;
+	try {
+		if (exists('/etc/config/dhcp')) {
+			let u = cursor();
+			let dh = u.get_all('dhcp');
+			if (dh != null) {
+				for (let k in dh) {
+					let s = dh[k];
+					if (type(s) != 'object' || s['.type'] != 'dnsmasq') continue;
+					out.configured = true;
+					if (s.disabled != null && lib.to_bool(s.disabled)) continue;
+					out.enabled = true;
+					let p = s.port == null || s.port == '' ? 53 : int(s.port);
+					if (!list_contains(out.ports, p)) push(out.ports, p);
+				}
+			}
+		}
+	} catch (e) {}
+	if (out.enabled) {
+		for (let i = 0; i < length(out.ports); i++) {
+			if (list_contains(lports, out.ports[i])) {
+				out.conflict = true;
+				out.hint = 'dnsmasq uses port ' + out.ports[i] + ', which conflicts with a mosdns listener; change one of the ports (the plugin never modifies dnsmasq)';
+				break;
+			}
+		}
+	}
+	return out;
+}
+
+// ---------- metrics / 指标 ----------
+
+function parse_labels(s) {
+	let labels = {};
+	if (s == null || s == '') return labels;
+	let m = match(s, /([A-Za-z_][A-Za-z0-9_]*)="([^"]*)"/g);
+	if (m == null) return labels;
+	for (let i = 0; i < length(m); i++) {
+		let mm = m[i];
+		if (type(mm) == 'array' && length(mm) >= 3) labels[mm[1]] = mm[2];
+	}
+	return labels;
+}
+
+function parse_prom_line(line) {
+	let l = safe_trim(line);
+	if (l == '' || substr(l, 0, 1) == '#') return null;
+	let sp = 0;
+	for (let i = 0; i < length(l); i++) { if (substr(l, i, 1) == ' ' || substr(l, i, 1) == "\t") { sp = i; break; } }
+	if (sp == 0) return null;
+	let token = substr(l, 0, sp);
+	let rest = safe_trim(substr(l, sp + 1));
+	let name = token, lab = '';
+	let brace = 0;
+	for (let i = 0; i < length(token); i++) { if (substr(token, i, 1) == '{') { brace = i; break; } }
+	if (brace > 0 && substr(token, length(token) - 1, 1) == '}') {
+		name = substr(token, 0, brace);
+		lab = substr(token, brace + 1, length(token) - brace - 2);
+	}
+	let vstr = rest;
+	for (let i = 0; i < length(rest); i++) { if (substr(rest, i, 1) == ' ' || substr(rest, i, 1) == "\t") { vstr = substr(rest, 0, i); break; } }
+	let val = 0;
+	try { val = +vstr; } catch (e) { return null; }
+	if (type(val) != 'int' && type(val) != 'double') return null;
+	return { name: name, labels: parse_labels(lab), value: val };
+}
+
+function forward_obj(fw, tag) {
+	if (fw[tag] == null) fw[tag] = { query_total: 0, err_total: 0, latency_sum: 0, latency_count: 0, conn_opened_total: 0, conn_closed_total: 0 };
+	return fw[tag];
+}
+
+function collector_obj(cs, name) {
+	if (cs[name] == null) cs[name] = { query_total: 0, err_total: 0, latency_sum: 0, latency_count: 0 };
+	return cs[name];
+}
+
+function parse_metrics(text) {
+	let res = {
+		cache: { query_total: 0, hit_total: 0, lazy_hit_total: 0, size_current: 0 },
+		forwards: {},
+		upstreams: {},
+		collectors: {},
+		total_queries: 0,
+		avg_latency_ms: null
+	};
+	let lines = split(text, '\n');
+	for (let i = 0; i < length(lines); i++) {
+		let p = parse_prom_line(lines[i]);
+		if (p == null) continue;
+		let n = p.name, lab = p.labels, v = p.value;
+		if (n == 'mosdns_cache_query_total') res.cache.query_total += v;
+		else if (n == 'mosdns_cache_hit_total') res.cache.hit_total += v;
+		else if (n == 'mosdns_cache_lazy_hit_total') res.cache.lazy_hit_total += v;
+		else if (n == 'mosdns_cache_size_current') res.cache.size_current += v;
+		else if (n == 'mosdns_forward_query_total') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).query_total += v;
+			if (lab.upstream != null) forward_obj(res.upstreams, tag + '|' + lab.upstream).query_total += v;
+		} else if (n == 'mosdns_forward_err_total') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).err_total += v;
+			if (lab.upstream != null) forward_obj(res.upstreams, tag + '|' + lab.upstream).err_total += v;
+		} else if (n == 'mosdns_forward_response_latency_millisecond_sum') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).latency_sum += v;
+			if (lab.upstream != null) forward_obj(res.upstreams, tag + '|' + lab.upstream).latency_sum += v;
+		} else if (n == 'mosdns_forward_response_latency_millisecond_count') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).latency_count += v;
+			if (lab.upstream != null) forward_obj(res.upstreams, tag + '|' + lab.upstream).latency_count += v;
+		} else if (n == 'mosdns_forward_conn_opened_total') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).conn_opened_total += v;
+		} else if (n == 'mosdns_forward_conn_closed_total') {
+			let tag = lab.tag == null ? '' : lab.tag;
+			forward_obj(res.forwards, tag).conn_closed_total += v;
+		} else if (n == 'mosdns_metrics_collector_query_total') {
+			let nm = lab.name == null ? '' : lab.name;
+			collector_obj(res.collectors, nm).query_total += v;
+		} else if (n == 'mosdns_metrics_collector_err_total') {
+			let nm = lab.name == null ? '' : lab.name;
+			collector_obj(res.collectors, nm).err_total += v;
+		} else if (n == 'mosdns_metrics_collector_response_latency_millisecond_sum') {
+			let nm = lab.name == null ? '' : lab.name;
+			collector_obj(res.collectors, nm).latency_sum += v;
+		} else if (n == 'mosdns_metrics_collector_response_latency_millisecond_count') {
+			let nm = lab.name == null ? '' : lab.name;
+			collector_obj(res.collectors, nm).latency_count += v;
+		}
+	}
+	let total = 0, latSum = 0, latCnt = 0;
+	for (let nm in res.collectors) {
+		total += res.collectors[nm].query_total;
+		latSum += res.collectors[nm].latency_sum;
+		latCnt += res.collectors[nm].latency_count;
+	}
+	if (total == 0) {
+		for (let tag in res.forwards) total += res.forwards[tag].query_total;
+		if (total == 0) total = res.cache.query_total;
+	}
+	if (latCnt == 0) {
+		for (let tag in res.forwards) { latSum += res.forwards[tag].latency_sum; latCnt += res.forwards[tag].latency_count; }
+	}
+	res.total_queries = total;
+	if (latCnt > 0) res.avg_latency_ms = 1.0 * latSum / latCnt;
+	if (res.cache.query_total > 0) res.cache.hit_rate = 1.0 * res.cache.hit_total / res.cache.query_total;
+	else res.cache.hit_rate = null;
+	let upList = [];
+	for (let key in res.upstreams) {
+		let pos = 0;
+		for (let i = 0; i < length(key); i++) if (substr(key, i, 1) == '|') { pos = i; break; }
+		let tag = substr(key, 0, pos);
+		let up = substr(key, pos + 1);
+		let o = res.upstreams[key];
+		o.group = tag;
+		o.upstream = up;
+		if (o.latency_count > 0) o.avg_latency_ms = 1.0 * o.latency_sum / o.latency_count;
+		else o.avg_latency_ms = null;
+		push(upList, o);
+	}
+	res.upstream_list = upList;
+	delete res.upstreams;
+	return res;
+}
+
+function http_api_url(cfg, path) {
+	let b;
+	try { b = lib.build(cfg, { no_servers: true }); } catch (e) { return null; }
+	if (!b.ok) return null;
+	let listen = b.summary.api_listen;
+	if (listen == null || listen == '') return null;
+	let host, port;
+	if (substr(listen, 0, 1) == '[') {
+		let end = 0;
+		for (let i = 1; i < length(listen); i++) if (substr(listen, i, 1) == ']') { end = i; break; }
+		if (end == 0) return null;
+		host = substr(listen, 1, end - 1);
+		if (substr(listen, end + 1, 1) == ':') port = substr(listen, end + 2);
+		else port = '80';
+	} else {
+		let last = -1;
+		for (let i = 0; i < length(listen); i++) if (substr(listen, i, 1) == ':') last = i;
+		if (last < 0) { host = listen; port = '80'; }
+		else { host = substr(listen, 0, last); port = substr(listen, last + 1); }
+	}
+	if (host == '0.0.0.0') host = '127.0.0.1';
+	if (host == '::' || host == '') host = '::1';
+	if (index(host, ':') >= 0) host = '[' + host + ']';
+	return 'http://' + host + ':' + port + (path == null ? '' : path);
+}
+
+function curl_bin() {
+	if (exists('/usr/bin/curl')) return '/usr/bin/curl';
+	if (exists('/bin/curl')) return '/bin/curl';
+	return 'curl';
+}
+
+function fetch_http(cfg, path, timeoutSec) {
+	let url = http_api_url(cfg, path);
+	if (url == null) return { ok: false, error: 'API listen address is not configured' };
+	let r = run_argv([curl_bin(), '-fsS', '--max-time', '' + (timeoutSec == null ? 2 : timeoutSec), url]);
+	if (r.code != 0) return { ok: false, error: 'HTTP request failed (curl exit ' + r.code + ')' };
+	return { ok: true, output: r.output, url: url };
+}
+
+function compute_qps(total) {
+	let now = time();
+	let qps = null;
+	if (exists(STATS_FILE)) {
+		try {
+			let prev = json(read_text(STATS_FILE));
+			if (type(prev) == 'object' && prev.ts != null && prev.total != null) {
+				let dt = now - int(prev.ts);
+				let dq = total - int(prev.total);
+				if (dt > 0 && dq >= 0) qps = 1.0 * dq / dt;
+				else if (dt > 0 && dq < 0) qps = 0;
+			}
+		} catch (e) {}
+	}
+	try { writefile(STATS_FILE, sprintf('%J', { ts: now, total: total })); } catch (e) {}
+	return qps;
+}
+
+function metrics_fetch(cfg) {
+	let r = fetch_http(cfg, '/metrics', 2);
+	if (!r.ok) return { ok: false, error: r.error };
+	let data = parse_metrics(r.output);
+	data.qps = compute_qps(data.total_queries);
+	return { ok: true, data: data };
+}
+
+// ---------- template settings / 公共配置读取 ----------
+
+function main_section(cfg) { return first_section(cfg, 'main'); }
+function geo_options(cfg) {
+	let def = lib.default_options('geo');
+	let name = first_section(cfg, 'geo');
+	if (name == null) return def;
+	let sec = cfg[name];
+	for (let k in sec) {
+		if (substr(k, 0, 1) == '.') continue;
+		def[k] = sec[k];
+	}
+	return def;
+}
+function main_log_path(cfg) {
+	let name = main_section(cfg);
+	if (name == null) return '/tmp/mosdns.log';
+	let v = cfg[name].log_file;
+	if (v == null) return '/tmp/mosdns.log';
+	v = '' + v;
+	return v == '' ? null : v;
+}
+
+// ---------- candidate validation and commit / 候选配置提交 ----------
+
+function diff_errors(cfg, cand) {
+	let b0 = null, b1 = null;
+	try { b0 = lib.build(cfg); } catch (e) { b0 = { errors: [] }; }
+	try { b1 = lib.build(cand); } catch (e) { return ['build failed: ' + e]; }
+	let base = {};
+	for (let i = 0; i < length(b0.errors); i++) base[b0.errors[i]] = 1;
+	let out = [];
+	for (let i = 0; i < length(b1.errors); i++) if (base[b1.errors[i]] == null) push(out, b1.errors[i]);
+	return out;
+}
+
+// ---------- optional MCP integration / 可选 MCP 集成 ----------
+
+function mcp_enabled_from(cfg) {
+	if (cfg == null) return false;
+	let name = first_section(cfg, 'mcp');
+	if (name == null) return false;
+	let sec = cfg[name];
+	if (sec.enabled == null) return false;
+	return lib.to_bool(sec.enabled);
+}
+
+function mcpd_reload() {
+	try {
+		let conn = ubus_connect();
+		if (conn == null) return false;
+		let r = conn.call('mcpd', 'reload', {});
+		return r != null;
+	} catch (e) {
+		return false;
+	}
+}
+
+// 启停部署：只在包内 staging 与 /usr/share/mcp 之间搬运本插件声明，不创建框架目录。
+// [意图] MCP 是可选能力；未安装 mcpd/mcp-hints-core 时保持关闭且不改动其目录。
+function mcp_deploy_active(enable) {
+	if (!enable) {
+		let err = null;
+		if (exists(MCP_ACTIVE_PLUGIN) && unlink(MCP_ACTIVE_PLUGIN) != true)
+			err = 'failed to remove ' + MCP_ACTIVE_PLUGIN;
+		if (exists(MCP_ACTIVE_HINTS) && unlink(MCP_ACTIVE_HINTS) != true && err == null)
+			err = 'failed to remove ' + MCP_ACTIVE_HINTS;
+		if (err != null) return { ok: false, error: err };
+		return { ok: true, enabled: false };
+	}
+	let plugin = read_text(MCP_STAGE_PLUGIN);
+	let hints = read_text(MCP_STAGE_HINTS);
+	if (plugin == null) return { ok: false, error: 'missing packaged MCP declaration: ' + MCP_STAGE_PLUGIN };
+	if (hints == null) return { ok: false, error: 'missing packaged MCP hints: ' + MCP_STAGE_HINTS };
+	// [意图] 以 mcpd 可执行文件 + 插件目录作为“MCP 已安装”的判据，避免卸载后残留目录造成虚假启用。
+	// [Intent] Require both the mcpd binary and plugin directory; stale directories
+	// left after removing the MCP package must not allow a false enable.
+	if (!exists(MCPD_BIN))
+		return { ok: false, error: 'MCP framework not installed: missing ' + MCPD_BIN + ' (install mcpd first)' };
+	if (!exists(MCP_PLUGIN_DIR))
+		return { ok: false, error: 'MCP framework not installed: missing ' + MCP_PLUGIN_DIR + ' (install mcpd first)' };
+	let oldPlugin = read_text(MCP_ACTIVE_PLUGIN);
+	let oldHints = read_text(MCP_ACTIVE_HINTS);
+	let hintsWanted = exists(MCP_HINTS_DIR);
+	let pluginChanged = !(oldPlugin != null && oldPlugin == plugin);
+	let hintsChanged = hintsWanted && !(oldHints != null && oldHints == hints);
+	if (pluginChanged && !write_atomic(MCP_ACTIVE_PLUGIN, plugin, 0o644))
+		return { ok: false, error: 'failed to install ' + MCP_ACTIVE_PLUGIN };
+	if (hintsChanged && !write_atomic(MCP_ACTIVE_HINTS, hints, 0o644)) {
+		if (pluginChanged) {
+			if (oldPlugin != null) write_atomic(MCP_ACTIVE_PLUGIN, oldPlugin, 0o644);
+			else if (exists(MCP_ACTIVE_PLUGIN)) unlink(MCP_ACTIVE_PLUGIN);
+		}
+		return { ok: false, error: 'failed to install ' + MCP_ACTIVE_HINTS };
+	}
+	return { ok: true, enabled: true, plugin_changed: pluginChanged, hints_changed: hintsChanged, hints_available: hintsWanted };
+}
+
+function mcp_status_obj(cfg) {
+	let name = cfg == null ? null : first_section(cfg, 'mcp');
+	let sec = name == null ? null : cfg[name];
+	let enabled = mcp_enabled_from(cfg);
+	let pStage = exists(MCP_STAGE_PLUGIN);
+	let hStage = exists(MCP_STAGE_HINTS);
+	let pActive = exists(MCP_ACTIVE_PLUGIN);
+	let hActive = exists(MCP_ACTIVE_HINTS);
+	let pCur = pStage && pActive && read_text(MCP_STAGE_PLUGIN) == read_text(MCP_ACTIVE_PLUGIN);
+	let hCur = hStage && hActive && read_text(MCP_STAGE_HINTS) == read_text(MCP_ACTIVE_HINTS);
+	let hintsDir = exists(MCP_HINTS_DIR);
+	let mcpdBin = exists(MCPD_BIN);
+	let pluginDir = exists(MCP_PLUGIN_DIR);
+	// [意图] 前端据此显隐 MCP 开关；只有 mcpd 实际安装并存在插件目录时 available 才为 true。
+	// [Intent] The UI uses `available` to show/hide the switch; it is true only
+	// when mcpd is actually installed along with its plugin directory.
+	let available = mcpdBin && pluginDir;
+	return {
+		ok: true,
+		enabled: enabled,
+		section: name,
+		description: (name != null && sec.description != null) ? '' + sec.description : '',
+		framework: {
+			available: available,
+			plugin_dir: pluginDir,
+			hints_dir: hintsDir,
+			binary: mcpdBin
+		},
+		staged: {
+			plugin: pStage, hints: hStage,
+			acl_read: exists(MCP_STAGE_ACL_READ), acl_write: exists(MCP_STAGE_ACL_WRITE)
+		},
+		deployed: {
+			plugin: pActive, hints: hActive,
+			plugin_current: pCur, hints_current: hCur
+		},
+		ready: enabled && available && pCur && (!hintsDir || hCur)
+	};
+}
+
+function apply_candidate_cand(cand, restart, ts) {
+	if (ts == null) ts = now_ts();
+	let b = lib.build(cand);
+	if (!b.ok) return { ok: false, error: 'mosdns configuration is invalid: ' + join('; ', b.errors), errors: b.errors, warnings: b.warnings };
+	let chk = engine_check(cand);
+	if (!chk.ok) return { ok: false, error: 'mosdns rejected the generated configuration: ' + chk.output, errors: b.errors, warnings: b.warnings, engine: chk };
+	let old = read_text(CONFIG_YAML);
+	let changed = (old != b.yaml);
+	let ybackup = null;
+	if (changed) {
+		if (old != null) ybackup = backup_file_ts(CONFIG_YAML, 'config', '.yaml', ts);
+		if (!write_atomic(CONFIG_YAML, b.yaml, 0o644)) return { ok: false, error: 'failed to write ' + CONFIG_YAML, errors: b.errors, warnings: b.warnings };
+	}
+	if (restart) {
+		let svc = run_argv([INIT_SCRIPT, 'restart']);
+		sleep(500);
+		if (!probe_running()) {
+			let restored = false;
+			if (changed) {
+				if (old != null) {
+					if (write_atomic(CONFIG_YAML, old, 0o644)) restored = true;
+					run_argv([INIT_SCRIPT, 'restart']);
+				} else {
+					unlink(CONFIG_YAML);
+					run_argv([INIT_SCRIPT, 'stop']);
+					restored = true;
+				}
+			}
+			let msg = 'mosdns failed to run with the new configuration';
+			if (restored) msg += '; previous configuration restored';
+			if (svc.output != '') msg += ' (' + safe_trim(svc.output) + ')';
+			return { ok: false, error: msg, errors: b.errors, warnings: b.warnings, engine: chk, rolled_back: restored };
+		}
+	}
+	return { ok: true, changed: changed, yaml_backup: ybackup, engine: chk, warnings: b.warnings, summary: b.summary, effective: b.effective };
+}
+
+function finalize_candidate(cfg, cand, req, strict) {
+	let b = lib.build(cand);
+	if (!b.ok) {
+		if (strict) return { ok: false, error: 'validation failed: ' + join('; ', b.errors), errors: b.errors, warnings: b.warnings };
+		let ne = diff_errors(cfg, cand);
+		if (length(ne) > 0) return { ok: false, error: 'validation failed: ' + join('; ', ne), errors: b.errors, warnings: b.warnings };
+	} else if (strict == false) {
+		let ne = diff_errors(cfg, cand);
+		if (length(ne) > 0) return { ok: false, error: 'validation failed: ' + join('; ', ne), errors: b.errors, warnings: b.warnings };
+	}
+	let ts = now_ts();
+	let ub = backup_file_ts(UCI_FILE, 'uci', '.cfg', ts);
+	if (ub == null) return { ok: false, error: 'failed to back up the UCI configuration' };
+	let oldMcp = mcp_enabled_from(cfg);
+	let newMcp = mcp_enabled_from(cand);
+	let werr = write_full_uci(cand);
+	if (werr != null) return { ok: false, error: 'failed to save UCI: ' + werr };
+	if (oldMcp != newMcp) {
+		let ms = mcp_deploy_active(newMcp);
+		if (!ms.ok) {
+			let old = read_text(BACKUP_DIR + '/' + ub);
+			if (old != null) write_atomic(UCI_FILE, old, 0o644);
+			return { ok: false, error: 'MCP deployment failed: ' + ms.error + '; UCI configuration restored' };
+		}
+		mcpd_reload();
+	}
+	let apply = req != null && req.args != null && req.args.apply === true;
+	if (!apply) {
+		return { ok: true, applied: false, warnings: b.warnings, errors: b.errors, summary: b.summary, effective: b.effective, uci_backup: ub, config: redact_cfg(cand), mcp: mcp_status_obj(cand) };
+	}
+	let a = apply_candidate_cand(cand, true, ts);
+	if (!a.ok) {
+		// restore UCI backup because the YAML/restart failed
+		let old = read_text(BACKUP_DIR + '/' + ub);
+		if (old != null) write_atomic(UCI_FILE, old, 0o644);
+		if (oldMcp != newMcp) {
+			mcp_deploy_active(oldMcp);
+			mcpd_reload();
+		}
+		return { ok: false, error: a.error, errors: a.errors == null ? b.errors : a.errors, warnings: a.warnings == null ? b.warnings : a.warnings, engine: a.engine, rolled_back: a.rolled_back == true, restored_uci: old != null };
+	}
+	return {
+		ok: true, applied: true, changed: a.changed, yaml_backup: a.yaml_backup, warnings: a.warnings, errors: b.errors,
+		summary: a.summary, effective: a.effective, uci_backup: ub, config: redact_cfg(cand), engine: a.engine, mcp: mcp_status_obj(cand)
+	};
+}
+
+function mutate(req, fn) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let cand = copy_val(cfg);
+	let r = fn(cand, cfg);
+	let extra = null;
+	if (type(r) == 'string') return mkerr(r);
+	if (type(r) == 'object' && r != null) {
+		if (r.error != null) return mkerr(r.error);
+		if (r.data != null) extra = r.data;
+	}
+	let res = finalize_candidate(cfg, cand, req, false);
+	if (res.ok && extra != null) res.extra = extra;
+	return res;
+}
+
+function next_index_raw(sec, name, out) {
+	if (sec['.index'] != null) return int(sec['.index']);
+	let max = 0;
+	for (let k in out) {
+		let s = out[k];
+		if (s['.index'] != null && int(s['.index']) > max) max = int(s['.index']);
+	}
+	return max + 1;
+}
+
+function sanitize_config_input(input) {
+	if (type(input) != 'object') return { error: 'config must be an object keyed by section name' };
+	let out = {};
+	for (let name in input) {
+		if (name == '.meta') continue;
+		let sec = input[name];
+		if (type(sec) != 'object' || sec == null) return { error: "section '" + name + "' must be an object" };
+		if (!valid_tag(name)) return { error: "invalid section name '" + name + "'" };
+		let stype = sec['.type'];
+		if (type(stype) != 'string' || !known_type(stype)) return { error: "section '" + name + "': unknown type '" + stype + "'" };
+		let ns = { '.type': stype, '.name': name, '.anonymous': false, '.index': next_index_raw(sec, name, out) };
+		for (let k in sec) {
+			if (substr(k, 0, 1) == '.') continue;
+			ns[k] = copy_val(sec[k]);
+		}
+		out[name] = ns;
+	}
+	return { cfg: out };
+}
+
+function strip_meta(sec, redact) {
+	let out = {};
+	for (let k in sec) {
+		if (substr(k, 0, 1) == '.') continue;
+		out[k] = copy_val(sec[k]);
+		if (redact && k == 'socks5' && out[k] != '') out[k] = '***';
+	}
+	return out;
+}
+
+// ---------- config handlers / 配置类方法 ----------
+
+function m_status(req) {
+	let cfg = read_cfg();
+	let res = {
+		ok: true,
+		version: { plugin: lib.VERSION, mosdns: mosdns_version() },
+		service: service_status(),
+		config: null,
+		config_error: null,
+		metrics: null,
+		metrics_error: null,
+		dnsmasq: dnsmasq_status(cfg)
+	};
+	if (cfg == null) {
+		res.config_error = 'UCI configuration /etc/config/mosdns is missing or unreadable';
+		res.metrics_error = 'configuration unavailable';
+		return res;
+	}
+	let b;
+	try { b = lib.build(cfg); } catch (e) { b = { ok: false, errors: ['' + e], warnings: [], summary: null, effective: null }; }
+	res.config = { valid: b.ok, errors: b.errors, warnings: b.warnings, summary: b.summary, effective: b.effective };
+	if (!b.ok) { res.metrics_error = 'configuration is invalid'; return res; }
+	let mf = metrics_fetch(cfg);
+	if (mf.ok) res.metrics = mf.data;
+	else res.metrics_error = mf.error;
+	return res;
+}
+
+function m_version(req) {
+	return { ok: true, plugin: lib.VERSION, mosdns: mosdns_version(), binary: exists(MOSDNS_BIN), helper: exists(HELPER_BIN) };
+}
+
+function m_config_get(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let b = lib.build(cfg);
+	let deployed = read_text(CONFIG_YAML);
+	return {
+		ok: true, config: redact_cfg(cfg), summary: b.summary, errors: b.errors, warnings: b.warnings,
+		yaml: b.yaml, yaml_exists: exists(CONFIG_YAML), yaml_deployed: deployed != null && deployed == b.yaml,
+		core_defaults: lib.default_core_options()
+	};
+}
+
+function m_config_yaml(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let b = lib.build(cfg);
+	if (!b.ok) return { ok: false, error: 'configuration is invalid: ' + join('; ', b.errors), errors: b.errors, warnings: b.warnings };
+	let deployed = read_text(CONFIG_YAML);
+	return { ok: true, yaml: b.yaml, warnings: b.warnings, yaml_exists: exists(CONFIG_YAML), yaml_deployed: deployed != null && deployed == b.yaml };
+}
+
+function m_config_validate(req) {
+	let input = arg(req, 'config', null);
+	let b;
+	if (input != null) {
+		let s = sanitize_config_input(input);
+		if (s.error != null) return mkerr(s.error);
+		b = lib.build(s.cfg);
+	} else {
+		let cfg = read_cfg();
+		if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+		b = lib.build(cfg);
+	}
+	return { ok: b.ok, errors: b.errors, warnings: b.warnings, summary: b.summary, effective: b.effective };
+}
+
+function m_config_update(req) {
+	let sname = arg(req, 'section', null);
+	let opts = arg(req, 'options', null);
+	if (type(sname) != 'string' || sname == '') return mkerr('section is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[sname] == null) return mkerr("section not found: '" + sname + "'");
+	return mutate(req, function(cand) {
+		let sec = cand[sname];
+		if (sec == null) return 'section not found';
+		return set_options(cand, sname, sec['.type'], opts);
+	});
+}
+
+function m_config_apply(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let restart = arg(req, 'restart', true) !== false;
+	return apply_candidate_cand(copy_val(cfg), restart, null);
+}
+
+function m_config_rollback(req) {
+	let target = arg(req, 'backup', null);
+	let names = list_backups('config', '.yaml');
+	if (length(names) == 0) return mkerr('no YAML configuration backups found');
+	let tname = null;
+	if (target != null && target != '') {
+		if (!safe_backup_name(target)) return mkerr('invalid backup name');
+		for (let i = 0; i < length(names); i++) if (names[i] == target) tname = target;
+		if (tname == null) return mkerr('backup not found: ' + target);
+	} else tname = names[0];
+	let yaml = read_text(BACKUP_DIR + '/' + tname);
+	if (yaml == null) return mkerr('failed to read backup ' + tname);
+	let chk = engine_check_yaml(yaml);
+	if (!chk.ok) return { ok: false, error: 'backup configuration is invalid: ' + chk.output, engine: chk };
+	let cur = read_text(CONFIG_YAML);
+	let curBackup = cur != null ? backup_file(CONFIG_YAML, 'config', '.yaml') : null;
+	let mm = match(tname, /^config-(.+)\.yaml$/);
+	let uciTarget = null, prevUciBackup = null;
+	if (mm != null) {
+		let un = 'uci-' + mm[1] + '.cfg';
+		if (exists(BACKUP_DIR + '/' + un)) uciTarget = read_text(BACKUP_DIR + '/' + un);
+	}
+	if (uciTarget != null) prevUciBackup = backup_file(UCI_FILE, 'uci', '.cfg');
+	if (!write_atomic(CONFIG_YAML, yaml, 0o644)) return mkerr('failed to write ' + CONFIG_YAML);
+	let oldMcp = mcp_enabled_from(read_cfg());
+	if (uciTarget != null) write_atomic(UCI_FILE, uciTarget, 0o644);
+	let newMcp = mcp_enabled_from(read_cfg());
+	if (oldMcp != newMcp) {
+		let ms = mcp_deploy_active(newMcp);
+		if (!ms.ok) {
+			if (cur != null) write_atomic(CONFIG_YAML, cur, 0o644);
+			else unlink(CONFIG_YAML);
+			if (prevUciBackup != null) {
+				let pu = read_text(BACKUP_DIR + '/' + prevUciBackup);
+				if (pu != null) write_atomic(UCI_FILE, pu, 0o644);
+			}
+			return { ok: false, error: 'MCP deployment failed during rollback: ' + ms.error + '; previous configuration restored' };
+		}
+		mcpd_reload();
+	}
+	let svc = run_argv([INIT_SCRIPT, 'restart']);
+	sleep(500);
+	if (!probe_running()) {
+		if (cur != null) write_atomic(CONFIG_YAML, cur, 0o644);
+		else unlink(CONFIG_YAML);
+		if (prevUciBackup != null) {
+			let pu = read_text(BACKUP_DIR + '/' + prevUciBackup);
+			if (pu != null) write_atomic(UCI_FILE, pu, 0o644);
+		}
+		if (oldMcp != newMcp) {
+			mcp_deploy_active(oldMcp);
+			mcpd_reload();
+		}
+		run_argv([INIT_SCRIPT, 'restart']);
+		return { ok: false, error: 'mosdns failed to start with backup ' + tname + '; previous configuration restored', rolled_back: false };
+	}
+	let out = { ok: true, rolled_back: true, yaml_backup: tname, uci_restored: uciTarget != null, pre_rollback_backup: curBackup, output: svc.output, mcp: mcp_status_obj(read_cfg()) };
+	return out;
+}
+
+function m_config_replace(req) {
+	let input = arg(req, 'config', null);
+	let s = sanitize_config_input(input);
+	if (s.error != null) return mkerr(s.error);
+	let b = lib.build(s.cfg);
+	if (!b.ok) return { ok: false, error: 'validation failed: ' + join('; ', b.errors), errors: b.errors, warnings: b.warnings };
+	let cfg = read_cfg();
+	return finalize_candidate(cfg == null ? {} : cfg, s.cfg, req, true);
+}
+
+function m_backups_list(req) {
+	return { ok: true, yaml_backups: list_backups('config', '.yaml'), uci_backups: list_backups('uci', '.cfg') };
+}
+
+function m_mcp_status(req) {
+	return mcp_status_obj(read_cfg());
+}
+
+function m_mcp_set_enabled(req) {
+	let enabled = arg(req, 'enabled', null);
+	if (type(enabled) != 'bool') return mkerr('enabled must be a boolean');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let oldMcp = mcp_enabled_from(cfg0);
+	let r = mutate(req, function(cand) {
+		let name = first_section(cand, 'mcp');
+		if (name == null) {
+			name = cand['mcp'] == null ? 'mcp' : gen_name(cand, 'mcp');
+			new_section(cand, name, 'mcp');
+		}
+		return set_options(cand, name, 'mcp', { enabled: enabled });
+	});
+	if (!r.ok) return r;
+	// 状态切换时 finalize_candidate 已同步文件；同状态重复启用时这里再确保一次幂等部署。
+	let ms = mcp_deploy_active(enabled);
+	if (!ms.ok) {
+		if (oldMcp != enabled && r.uci_backup != null) {
+			let old = read_text(BACKUP_DIR + '/' + r.uci_backup);
+			if (old != null) write_atomic(UCI_FILE, old, 0o644);
+		}
+		r.ok = false;
+		r.error = 'MCP deployment failed: ' + ms.error;
+		r.mcp = mcp_status_obj(read_cfg());
+		return r;
+	}
+	r.reload_requested = mcpd_reload();
+	r.mcp = mcp_status_obj(read_cfg());
+	return r;
+}
+
+// ---------- upstream handlers / 上游类方法 ----------
+
+function m_upstream_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let groups = [];
+	let gnames = section_names(cfg, 'upstream');
+	for (let i = 0; i < length(gnames); i++) {
+		let gname = gnames[i];
+		let g = strip_meta(cfg[gname], true);
+		g.name = gname;
+		if (g.enabled == null) g.enabled = true; else g.enabled = lib.to_bool(g.enabled);
+		g.servers = [];
+		let snames = section_names(cfg, 'upstream_server');
+		for (let j = 0; j < length(snames); j++) {
+			let s = cfg[snames[j]];
+			if (s.group != gname) continue;
+			let sv = strip_meta(s, true);
+			sv.name = snames[j];
+			if (sv.enabled == null) sv.enabled = true; else sv.enabled = lib.to_bool(sv.enabled);
+			if (sv.tag == null || sv.tag == '') sv.tag = snames[j];
+			push(g.servers, sv);
+		}
+		push(groups, g);
+	}
+	return { ok: true, groups: groups };
+}
+
+function add_upstream_servers(cand, group, servers, added) {
+	for (let i = 0; i < length(servers); i++) {
+		let sv = servers[i];
+		if (type(sv) != 'object' || sv == null) return 'servers[' + i + '] must be an object';
+		let opts;
+		if (sv.options != null) {
+			if (type(sv.options) != 'object') return 'servers[' + i + '].options must be an object';
+			opts = copy_val(sv.options);
+		} else {
+			opts = {};
+			for (let k in sv) if (k != 'name') opts[k] = copy_val(sv[k]);
+		}
+		let sname = null;
+		if (sv.name != null) {
+			if (!valid_tag(sv.name)) return 'servers[' + i + '].name is not a valid tag';
+			sname = sv.name;
+		} else if (opts.tag != null && opts.tag != '') {
+			if (!valid_tag(opts.tag)) return 'servers[' + i + '].options.tag is not a valid tag';
+			sname = opts.tag;
+		} else {
+			let n = i + 1;
+			while (cand[group + '_s' + n] != null) n++;
+			sname = group + '_s' + n;
+		}
+		if (cand[sname] != null) return "server section '" + sname + "' already exists";
+		new_section(cand, sname, 'upstream_server');
+		opts.group = group;
+		if (opts.tag == null || opts.tag == '') opts.tag = sname;
+		let err = set_options(cand, sname, 'upstream_server', opts);
+		if (err != null) return err;
+		push(added, sname);
+	}
+	return null;
+}
+
+function m_upstream_add(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag (letter followed by letters, digits, underscore)');
+	let opts = arg(req, 'options', {});
+	if (opts == null) opts = {};
+	if (type(opts) != 'object') return mkerr('options must be an object');
+	let servers = arg(req, 'servers', []);
+	if (servers == null) servers = [];
+	if (type(servers) != 'array') return mkerr('servers must be an array');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	return mutate(req, function(cand) {
+		new_section(cand, name, 'upstream');
+		let err = set_options(cand, name, 'upstream', opts);
+		if (err != null) return err;
+		let added = [];
+		let serr = add_upstream_servers(cand, name, servers, added);
+		if (serr != null) return serr;
+		return { data: { name: name, servers: added } };
+	});
+}
+
+function m_upstream_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'upstream') return "upstream group not found: '" + name + "'";
+		return set_options(cand, name, 'upstream', opts);
+	});
+}
+
+function m_upstream_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'upstream') return "upstream group not found: '" + name + "'";
+		let removed = [];
+		for (let k in cand) {
+			let s = cand[k];
+			if (type(s) == 'object' && s['.type'] == 'upstream_server' && s.group == name) { push(removed, k); }
+		}
+		for (let i = 0; i < length(removed); i++) delete cand[removed[i]];
+		delete cand[name];
+		return { data: { name: name, removed_servers: removed } };
+	});
+}
+
+function m_upstream_server_add(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	if (type(opts.group) != 'string' || !valid_tag(opts.group)) return mkerr('options.group is required and must be a valid tag');
+	if (name != null && name != '' && !valid_tag(name)) return mkerr('name must be a valid tag');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[opts.group] == null || cfg0[opts.group]['.type'] != 'upstream') return mkerr("upstream group not found: '" + opts.group + "'");
+	if (name != null && name != '' && cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	return mutate(req, function(cand) {
+		let sname = name;
+		if (sname == null || sname == '') {
+			let n = 1;
+			while (cand[opts.group + '_s' + n] != null) n++;
+			sname = opts.group + '_s' + n;
+		}
+		new_section(cand, sname, 'upstream_server');
+		let o2 = copy_val(opts);
+		if (o2.tag == null || o2.tag == '') o2.tag = sname;
+		let err = set_options(cand, sname, 'upstream_server', o2);
+		if (err != null) return err;
+		return { data: { name: sname } };
+	});
+}
+
+function m_upstream_server_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'upstream_server') return "upstream server not found: '" + name + "'";
+		return set_options(cand, name, 'upstream_server', opts);
+	});
+}
+
+function m_upstream_server_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'upstream_server') return "upstream server not found: '" + name + "'";
+		delete cand[name];
+		return null;
+	});
+}
+
+function valid_dns_name(s) {
+	if (type(s) != 'string' || length(s) == 0 || length(s) > 253) return false;
+	return match(s, /^[A-Za-z0-9_]([A-Za-z0-9_.-]*[A-Za-z0-9_])?\.?$/) != null;
+}
+
+function parse_hostport_str(s, defPort) {
+	if (type(s) != 'string' || s == '') return null;
+	let host = null, port = defPort;
+	if (substr(s, 0, 1) == '[') {
+		let end = -1;
+		for (let i = 1; i < length(s); i++) if (substr(s, i, 1) == ']') { end = i; break; }
+		if (end < 0) return null;
+		host = substr(s, 1, end - 1);
+		let tail = substr(s, end + 1);
+		if (substr(tail, 0, 1) == ':') port = int(substr(tail, 1));
+		else if (tail != '') return null;
+	} else {
+		let last = -1, colons = 0;
+		for (let i = 0; i < length(s); i++) {
+			let c = substr(s, i, 1);
+			if (c == ':') { last = i; colons++; }
+		}
+		if (colons > 1) host = s;
+		else if (last >= 0) { host = substr(s, 0, last); port = int(substr(s, last + 1)); }
+		else host = s;
+	}
+	if (host == null || host == '') return null;
+	if (port == null || port < 1 || port > 65535) return null;
+	return { host: host, port: port };
+}
+
+function split_upstream_addr(addr) {
+	let scheme = 'udp', rest = addr;
+	let m = match(addr, /^([A-Za-z][A-Za-z0-9+.-]*):\/\//);
+	if (m != null) { scheme = lc(m[1]); rest = substr(addr, length(m[0])); }
+	let end = length(rest);
+	for (let i = 0; i < length(rest); i++) if (substr(rest, i, 1) == '/') { end = i; break; }
+	let hp = substr(rest, 0, end);
+	let defPort = 53;
+	if (scheme == 'tls' || scheme == 'tls+pipeline' || scheme == 'quic') defPort = 853;
+	else if (scheme == 'https' || scheme == 'h3') defPort = 443;
+	let parsed = parse_hostport_str(hp, defPort);
+	if (parsed == null) return null;
+	return { scheme: scheme, host: parsed.host, port: parsed.port };
+}
+
+function m_upstream_test(req) {
+	if (!exists(HELPER_BIN)) return mkerr('mosdns helper not installed at ' + HELPER_BIN);
+	let group = arg(req, 'group', null);
+	let domain = arg(req, 'domain', 'example.com');
+	if (!valid_dns_name(domain)) return mkerr('domain is not a valid DNS name');
+	let timeout = arg(req, 'timeout', 3000);
+	if (type(timeout) != 'int' || timeout <= 0) timeout = 3000;
+	if (timeout < 100) timeout = 100;
+	if (timeout > 10000) timeout = 10000;
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (group != null && (cfg[group] == null || cfg[group]['.type'] != 'upstream')) return mkerr("upstream group not found: '" + group + "'");
+	let results = [];
+	let reachable = 0;
+	let snames = section_names(cfg, 'upstream_server');
+	for (let i = 0; i < length(snames); i++) {
+		let s = cfg[snames[i]];
+		let g = s.group == null ? '' : '' + s.group;
+		if (group != null && g != group) continue;
+		let gsec = cfg[g];
+		if (gsec == null || gsec['.type'] != 'upstream') continue;
+		if (group == null && !lib.to_bool(gsec.enabled == null ? '1' : gsec.enabled)) continue;
+		if (s.enabled != null && !lib.to_bool(s.enabled)) continue;
+		let addr = s.addr == null ? '' : '' + s.addr;
+		let tag = s.tag == null || s.tag == '' ? snames[i] : '' + s.tag;
+		let entry = { group: g, name: snames[i], tag: tag, addr: addr, ok: false };
+		let pa = split_upstream_addr(addr);
+		if (pa == null) { entry.error = 'invalid upstream address'; push(results, entry); continue; }
+		entry.scheme = pa.scheme;
+		let scheme = pa.scheme;
+		if (scheme == 'quic' || scheme == 'h3') {
+			entry.ok = null; entry.tested = false; entry.note = 'UDP-based protocol; connectivity probe skipped';
+			push(results, entry); continue;
+		}
+		let r;
+		if (scheme == 'udp' || scheme == 'tcp' || scheme == 'tcp+pipeline') {
+			let proto = scheme == 'udp' ? 'udp' : 'tcp';
+			r = run_argv([HELPER_BIN, 'dns', pa.host, '' + pa.port, proto, domain, 'A', '' + timeout]);
+		} else {
+			r = run_argv([HELPER_BIN, 'probe', pa.host, '' + pa.port, '' + timeout]);
+		}
+		let obj = null;
+		try { obj = json(r.output); } catch (e) {}
+		if (obj == null || type(obj) != 'object') {
+			entry.error = 'helper failed: ' + safe_trim(r.output);
+		} else if (obj.ok === true) {
+			entry.ok = true;
+			entry.elapsed_ms = obj.elapsed_ms;
+			if (obj.rcode != null) entry.rcode = obj.rcode;
+			reachable++;
+		} else {
+			entry.ok = false;
+			entry.error = obj.error == null ? 'test failed' : '' + obj.error;
+			if (obj.elapsed_ms != null) entry.elapsed_ms = obj.elapsed_ms;
+		}
+		push(results, entry);
+	}
+	return { ok: true, results: results, reachable: reachable, total: length(results) };
+}
+
+function m_dns_query(req) {
+	if (!exists(HELPER_BIN)) return mkerr('mosdns helper not installed at ' + HELPER_BIN);
+	let name = arg(req, 'name', null);
+	if (!valid_dns_name(name)) return mkerr('name is required and must be a valid DNS name');
+	let server = arg(req, 'server', '127.0.0.1');
+	if (server == null || server == '') server = '127.0.0.1';
+	if (type(server) != 'string' || match(server, /^[A-Za-z0-9_.:%-]{1,253}$/) == null) return mkerr('invalid server address');
+	let port = arg(req, 'port', 0);
+	if (port == null || port == 0) {
+		port = 53;
+		let cfg = read_cfg();
+		if (cfg != null) {
+			let lnames = section_names(cfg, 'listener');
+			for (let i = 0; i < length(lnames); i++) {
+				let s = cfg[lnames[i]];
+				if (s.enabled != null && !lib.to_bool(s.enabled)) continue;
+				if (s.protocol == null || s.protocol == 'udp') { port = s.port == null ? 5335 : int(s.port); break; }
+			}
+		}
+	}
+	if (type(port) != 'int' || port < 1 || port > 65535) return mkerr('invalid port');
+	let protocol = arg(req, 'protocol', 'udp');
+	if (protocol == null || protocol == '') protocol = 'udp';
+	if (protocol != 'udp' && protocol != 'tcp') return mkerr('protocol must be udp or tcp');
+	let qtype = arg(req, 'type', 'A');
+	if (qtype == null || qtype == '') qtype = 'A';
+	qtype = uc('' + qtype);
+	let types = ['A', 'AAAA', 'NS', 'CNAME', 'SOA', 'PTR', 'MX', 'TXT', 'SRV', 'SVCB', 'HTTPS', 'ANY'];
+	if (!list_contains(types, qtype)) return mkerr('unsupported query type: ' + qtype);
+	let timeout = arg(req, 'timeout', 3000);
+	if (type(timeout) != 'int' || timeout <= 0) timeout = 3000;
+	if (timeout < 100) timeout = 100;
+	if (timeout > 30000) timeout = 30000;
+	let r = run_argv([HELPER_BIN, 'dns', server, '' + port, protocol, name, qtype, '' + timeout]);
+	let obj = null;
+	try { obj = json(r.output); } catch (e) {}
+	if (obj == null || type(obj) != 'object') return mkerr('dns query failed: ' + safe_trim(r.output));
+	if (obj.ok !== true) return mkerr(obj.error == null ? 'dns query failed' : 'dns query failed: ' + obj.error);
+	obj.query = { server: server, port: port, protocol: protocol, name: name, type: qtype };
+	return obj;
+}
+
+// ---------- geo data helpers / geo 数据辅助 ----------
+
+function geo_state_read() {
+	let empty = { updated: {}, extracted: { geosite: {}, geoip: {} }, schedule: null };
+	let path = GEO_ROOT + '/state.json';
+	if (!exists(path)) return empty;
+	try {
+		let o = json(read_text(path));
+		if (type(o) != 'object' || o == null) return empty;
+		if (type(o.updated) != 'object' || o.updated == null) o.updated = {};
+		if (type(o.extracted) != 'object' || o.extracted == null) o.extracted = {};
+		if (type(o.extracted.geosite) != 'object' || o.extracted.geosite == null) o.extracted.geosite = {};
+		if (type(o.extracted.geoip) != 'object' || o.extracted.geoip == null) o.extracted.geoip = {};
+		return o;
+	} catch (e) {}
+	return empty;
+}
+
+function geo_state_write(st) {
+	if (!ensure_dir(GEO_ROOT)) return false;
+	return write_atomic(GEO_ROOT + '/state.json', sprintf('%J', st), 0o600);
+}
+
+function geo_record_extract(st, kind, canonical, file, lines) {
+	if (type(st.extracted) != 'object') st.extracted = {};
+	if (type(st.extracted[kind]) != 'object') st.extracted[kind] = {};
+	st.extracted[kind][canonical] = { file: file, lines: lines, ts: now_ts() };
+}
+
+
+function geo_source_path(kind) {
+	return GEO_SOURCE_DIR + '/' + kind + '.dat';
+}
+
+function geo_slug(cat) {
+	let s = lc('' + cat);
+	s = replace(s, /[^a-z0-9._-]/g, '_');
+	return s;
+}
+
+function geo_extract_path(kind, slug) {
+	return GEO_ROOT + '/' + kind + '/' + slug + '.txt';
+}
+
+function geo_list_source(path, kind) {
+	if (!exists(HELPER_BIN)) return { ok: false, error: 'mosdns helper not installed' };
+	if (!exists(path)) return { ok: false, error: 'source file not found: ' + path };
+	let r = run_argv([HELPER_BIN, 'geo', 'list', path, kind]);
+	let obj = null;
+	try { obj = json(r.output); } catch (e) {}
+	if (obj == null || type(obj) != 'object') return { ok: false, error: 'helper failed: ' + safe_trim(r.output) };
+	if (obj.ok !== true) return { ok: false, error: obj.error == null ? 'invalid data file' : '' + obj.error };
+	return obj;
+}
+
+function geo_resolve_category(listObj, category) {
+	if (listObj.categories == null) return null;
+	for (let i = 0; i < length(listObj.categories); i++) {
+		let c = listObj.categories[i];
+		if (c != null && c.name != null && lc('' + c.name) == lc('' + category)) return '' + c.name;
+	}
+	return null;
+}
+
+function extract_geo_category(kind, category, srcPath) {
+	if (kind != 'geosite' && kind != 'geoip') return { ok: false, error: 'kind must be geosite or geoip' };
+	if (!exists(HELPER_BIN)) return { ok: false, error: 'mosdns helper not installed' };
+	let src = srcPath == null ? geo_source_path(kind) : srcPath;
+	if (!exists(src)) return { ok: false, error: 'source data missing: ' + src };
+	let lr = geo_list_source(src, kind);
+	if (!lr.ok) return lr;
+	let canonical = geo_resolve_category(lr, category);
+	if (canonical == null) return { ok: false, error: "category '" + category + "' not found in " + src };
+	if (!ensure_dir(GEO_ROOT)) return { ok: false, error: 'failed to create ' + GEO_ROOT };
+	let dir = GEO_ROOT + '/' + kind;
+	if (!ensure_dir(dir)) return { ok: false, error: 'failed to create ' + dir };
+	let outfile = geo_extract_path(kind, geo_slug(canonical));
+	let tmp = unique_tmp(outfile);
+	let r = run_argv([HELPER_BIN, 'geo', 'extract', src, kind, canonical, tmp]);
+	let obj = null;
+	try { obj = json(r.output); } catch (e) {}
+	if (r.code != 0 || obj == null || obj.ok !== true) {
+		if (exists(tmp)) unlink(tmp);
+		return { ok: false, error: 'geo extract failed: ' + (obj != null && obj.error != null ? obj.error : safe_trim(r.output)) };
+	}
+	if (!exists(tmp)) return { ok: false, error: 'geo extract produced no output' };
+	if (rename(tmp, outfile) != true) { unlink(tmp); return { ok: false, error: 'failed to move extracted file into place' }; }
+	return { ok: true, category: canonical, file: outfile, lines: obj.lines };
+}
+
+// ---------- rule handlers / 规则集方法 ----------
+
+function m_rule_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let out = [];
+	let names = section_names(cfg, 'set');
+	for (let i = 0; i < length(names); i++) {
+		let s = cfg[names[i]];
+		push(out, {
+			name: names[i],
+			kind: s.kind == null || s.kind == '' ? 'domain' : '' + s.kind,
+			enabled: s.enabled == null ? true : lib.to_bool(s.enabled),
+			description: s.description == null ? '' : '' + s.description,
+			exps: str_list(s.exps),
+			files: str_list(s.files)
+		});
+	}
+	return { ok: true, sets: out };
+}
+
+function m_rule_add(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag');
+	let kind = arg(req, 'kind', null);
+	if (kind != 'domain' && kind != 'ip') return mkerr('kind must be domain or ip');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	let opts = { kind: kind };
+	let exps = arg(req, 'exps', null);
+	if (exps != null) { if (type(exps) != 'array') return mkerr('exps must be an array'); opts.exps = exps; }
+	let files = arg(req, 'files', null);
+	if (files != null) { if (type(files) != 'array') return mkerr('files must be an array'); opts.files = files; }
+	let enabled = arg(req, 'enabled', null);
+	if (enabled != null) opts.enabled = enabled === true || enabled === '1';
+	let description = arg(req, 'description', null);
+	if (description != null) opts.description = '' + description;
+	return mutate(req, function(cand) {
+		new_section(cand, name, 'set');
+		let err = set_options(cand, name, 'set', opts);
+		if (err != null) return err;
+		return { data: { name: name } };
+	});
+}
+
+function m_rule_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'set') return "rule set not found: '" + name + "'";
+		return set_options(cand, name, 'set', opts);
+	});
+}
+
+function m_rule_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'set') return "rule set not found: '" + name + "'";
+		delete cand[name];
+		return null;
+	});
+}
+
+function m_rule_add_items(req) {
+	let name = arg(req, 'name', null);
+	let items = arg(req, 'items', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(items) != 'array' || length(items) == 0) return mkerr('items must be a non-empty array');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'set') return "rule set not found: '" + name + "'";
+		let cur = str_list(sec.exps);
+		let added = 0;
+		for (let i = 0; i < length(items); i++) {
+			if (type(items[i]) != 'string') return 'items[' + i + '] must be a string';
+			let it = trim(items[i]);
+			if (it == '' || index(it, '\n') >= 0 || index(it, '\r') >= 0) return 'items[' + i + '] must be a single non-empty line';
+			if (!list_contains(cur, it)) { push(cur, it); added++; }
+		}
+		sec.exps = cur;
+		return { data: { name: name, added: added, total: length(cur) } };
+	});
+}
+
+function m_rule_remove_items(req) {
+	let name = arg(req, 'name', null);
+	let items = arg(req, 'items', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(items) != 'array') return mkerr('items must be an array');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		if (sec == null || sec['.type'] != 'set') return "rule set not found: '" + name + "'";
+		let cur = str_list(sec.exps);
+		let keep = [], removed = 0;
+		for (let i = 0; i < length(cur); i++) {
+			let drop = false;
+			for (let j = 0; j < length(items); j++) if (cur[i] == trim('' + items[j])) { drop = true; break; }
+			if (drop) removed++; else push(keep, cur[i]);
+		}
+		sec.exps = keep;
+		return { data: { name: name, removed: removed, total: length(keep) } };
+	});
+}
+
+function m_rule_import(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag');
+	let content = arg(req, 'content', null);
+	if (type(content) != 'string') return mkerr('content is required');
+	if (length(content) > 2097152) return mkerr('content is too large (max 2 MiB)');
+	let mode = arg(req, 'mode', 'append');
+	if (mode == null || mode == '') mode = 'append';
+	if (mode != 'append' && mode != 'replace') return mkerr('mode must be append or replace');
+	let kind = arg(req, 'kind', null);
+	let description = arg(req, 'description', null);
+	let lines = [];
+	let raw = split(content, '\n');
+	if (length(raw) > 20000) return mkerr('too many lines (max 20000)');
+	for (let i = 0; i < length(raw); i++) {
+		let l = trim(raw[i]);
+		if (l == '' || substr(l, 0, 1) == '#') continue;
+		push(lines, l);
+	}
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	return mutate(req, function(cand) {
+		let sec = cand[name];
+		let created = false;
+		let total = 0, added = 0;
+		if (sec == null) {
+			if (kind != 'domain' && kind != 'ip') return 'kind (domain or ip) is required when creating a new rule set';
+			let opts = { kind: kind, exps: lines };
+			if (description != null) opts.description = '' + description;
+			new_section(cand, name, 'set');
+			let err = set_options(cand, name, 'set', opts);
+			if (err != null) return err;
+			created = true;
+			added = length(lines);
+			total = length(lines);
+		} else {
+			if (sec['.type'] != 'set') return "section '" + name + "' exists and is not a rule set";
+			let cur = mode == 'replace' ? [] : str_list(sec.exps);
+			if (mode == 'replace') {
+				added = length(lines);
+				cur = lines;
+			} else {
+				for (let i = 0; i < length(lines); i++) {
+					if (!list_contains(cur, lines[i])) { push(cur, lines[i]); added++; }
+				}
+			}
+			sec.exps = cur;
+			total = length(cur);
+			if (description != null) sec.description = '' + description;
+			if (kind != null) {
+				let curKind = sec.kind == null || sec.kind == '' ? 'domain' : '' + sec.kind;
+				if (kind != curKind) return 'kind cannot differ from the existing rule set kind (' + curKind + ')';
+			}
+		}
+		return { data: { name: name, created: created, added: added, total: total } };
+	});
+}
+
+function m_rule_preset_list(req) {
+	return {
+		ok: true,
+		presets: [{
+			id: 'cn_foreign',
+			name: 'China / foreign split',
+			description: 'Domestic domains go to the domestic upstream group; everything else goes to the overseas group, with a has_resp guard.',
+			requires: ['geoip/cn.txt', 'geosite/cn.txt', 'geosite/geolocation-_cn.txt']
+		}]
+	};
+}
+
+function step_exists_for(cand, seq, matches, exec) {
+	for (let k in cand) {
+		let s = cand[k];
+		if (type(s) != 'object' || s['.type'] != 'step') continue;
+		if ('' + (s.sequence == null ? '' : s.sequence) != seq) continue;
+		if ('' + (s.exec == null ? '' : s.exec) != exec) continue;
+		let m = str_list(s.matches);
+		if (length(m) != length(matches)) continue;
+		let same = true;
+		for (let i = 0; i < length(m); i++) if (m[i] != matches[i]) { same = false; break; }
+		if (same) return true;
+	}
+	return false;
+}
+
+function max_step_order(cand, seq) {
+	let max = 0;
+	for (let k in cand) {
+		let s = cand[k];
+		if (type(s) == 'object' && s['.type'] == 'step' && '' + (s.sequence == null ? '' : s.sequence) == seq) {
+			let o = s.order == null || s.order == '' ? 10 : int(s.order);
+			if (o > max) max = o;
+		}
+	}
+	return max;
+}
+
+function m_rule_preset_apply(req) {
+	let preset = arg(req, 'preset', null);
+	if (preset != 'cn_foreign') return mkerr('unknown preset: ' + (preset == null ? '(none)' : preset));
+	let sequence = arg(req, 'sequence', 'main_seq');
+	if (sequence == null || sequence == '') sequence = 'main_seq';
+	let domestic = arg(req, 'domestic', 'domestic');
+	if (domestic == null || domestic == '') domestic = 'domestic';
+	let overseas = arg(req, 'overseas', 'overseas');
+	if (overseas == null || overseas == '') overseas = 'overseas';
+	if (!valid_tag(sequence) || !valid_tag(domestic) || !valid_tag(overseas)) return mkerr('sequence/domestic/overseas must be valid tags');
+	let f_cn_domain = geo_extract_path('geosite', 'cn');
+	let f_cn_ip = geo_extract_path('geoip', 'cn');
+	let f_foreign = geo_extract_path('geosite', 'geolocation-_cn');
+	let missing = [];
+	if (!exists(f_cn_ip)) push(missing, 'geoip/cn.txt');
+	if (!exists(f_cn_domain)) push(missing, 'geosite/cn.txt');
+	if (!exists(f_foreign)) push(missing, 'geosite/geolocation-_cn.txt');
+	if (length(missing) > 0) return mkerr('geo data not extracted: ' + join(', ', missing) + ' (run geo_update with those categories first)');
+	return mutate(req, function(cand) {
+		let seqSec = cand[sequence];
+		if (seqSec == null || seqSec['.type'] != 'sequence') return "sequence not found: '" + sequence + "'";
+		if (seqSec.enabled != null && !lib.to_bool(seqSec.enabled)) return "sequence is disabled: '" + sequence + "'";
+		let gdom = cand[domestic];
+		if (gdom == null || gdom['.type'] != 'upstream') return "domestic upstream group not found: '" + domestic + "'";
+		if (gdom.enabled != null && !lib.to_bool(gdom.enabled)) return "domestic upstream group is disabled: '" + domestic + "'";
+		let gfor = cand[overseas];
+		if (gfor == null || gfor['.type'] != 'upstream') return "overseas upstream group not found: '" + overseas + "'";
+		if (gfor.enabled != null && !lib.to_bool(gfor.enabled)) return "overseas upstream group is disabled: '" + overseas + "'";
+		let setsSpec = [
+			{ name: 'geosite_cn', kind: 'domain', file: f_cn_domain },
+			{ name: 'geoip_cn', kind: 'ip', file: f_cn_ip },
+			{ name: 'geosite_foreign', kind: 'domain', file: f_foreign }
+		];
+		for (let i = 0; i < length(setsSpec); i++) {
+			let sp = setsSpec[i];
+			let s = cand[sp.name];
+			if (s == null) {
+				new_section(cand, sp.name, 'set');
+				let e = set_options(cand, sp.name, 'set', { kind: sp.kind, files: [sp.file] });
+				if (e != null) return e;
+			} else {
+				if (s['.type'] != 'set') return "section '" + sp.name + "' exists and is not a rule set";
+				let curKind = s.kind == null || s.kind == '' ? 'domain' : '' + s.kind;
+				if (curKind != sp.kind) return "rule set '" + sp.name + "' has kind " + curKind + ', expected ' + sp.kind;
+				let files = str_list(s.files);
+				if (!list_contains(files, sp.file)) { push(files, sp.file); s.files = files; }
+			}
+		}
+		let rules = [
+			{ matches: ['qname $geosite_cn'], exec: '$' + domestic },
+			{ matches: ['has_resp'], exec: 'accept' },
+			{ matches: [], exec: '$' + overseas }
+		];
+		let base = max_step_order(cand, sequence);
+		let added = 0;
+		for (let i = 0; i < length(rules); i++) {
+			let r = rules[i];
+			if (step_exists_for(cand, sequence, r.matches, r.exec)) continue;
+			let sname = null;
+			let n = 1;
+			while (cand['preset_cn_' + n] != null) n++;
+			sname = 'preset_cn_' + n;
+			new_section(cand, sname, 'step');
+			let opts = { sequence: sequence, order: '' + (base + (i + 1) * 10), exec: r.exec };
+			if (length(r.matches) > 0) opts.matches = r.matches;
+			let e = set_options(cand, sname, 'step', opts);
+			if (e != null) return e;
+			added++;
+		}
+		return { data: { preset: preset, added: added, sequence: sequence } };
+	});
+}
+
+function m_rule_from_geo(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag');
+	let kind = arg(req, 'kind', null);
+	if (kind != 'geosite' && kind != 'geoip') return mkerr('kind must be geosite or geoip');
+	let category = arg(req, 'category', null);
+	if (type(category) != 'string' || match(category, /^[A-Za-z0-9._!@+-]{1,128}$/) == null) return mkerr('category is required and contains invalid characters');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let setKind = kind == 'geosite' ? 'domain' : 'ip';
+	if (cfg0[name] != null) {
+		if (cfg0[name]['.type'] != 'set') return mkerr("section '" + name + "' exists and is not a rule set");
+		let ck = cfg0[name].kind == null || cfg0[name].kind == '' ? 'domain' : '' + cfg0[name].kind;
+		if (ck != setKind) return mkerr("rule set '" + name + "' has kind " + ck + ', expected ' + setKind);
+	}
+	let ex = extract_geo_category(kind, category, null);
+	if (!ex.ok) return mkerr(ex.error);
+	let st = geo_state_read();
+	geo_record_extract(st, kind, ex.category, ex.file, ex.lines);
+	geo_state_write(st);
+	let description = arg(req, 'description', null);
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null) {
+			new_section(cand, name, 'set');
+			let opts = { kind: setKind, files: [ex.file] };
+			if (description != null) opts.description = '' + description;
+			let e = set_options(cand, name, 'set', opts);
+			if (e != null) return e;
+		} else {
+			if (s['.type'] != 'set') return "section '" + name + "' exists and is not a rule set";
+			let files = str_list(s.files);
+			if (!list_contains(files, ex.file)) { push(files, ex.file); s.files = files; }
+		}
+		return { data: { file: ex.file, category: ex.category, lines: ex.lines, kind: setKind } };
+	});
+}
+
+// ---------- sequence / step handlers ----------
+
+function step_obj(name, s) {
+	return {
+		name: name,
+		sequence: s.sequence == null ? '' : '' + s.sequence,
+		order: s.order == null || s.order == '' ? 10 : int(s.order),
+		matches: str_list(s.matches),
+		exec: s.exec == null ? '' : '' + s.exec,
+		enabled: s.enabled == null ? true : lib.to_bool(s.enabled),
+		description: s.description == null ? '' : '' + s.description
+	};
+}
+
+function order_steps(cfg, filterSeq) {
+	let names = section_names(cfg, 'step');
+	let out = [];
+	for (let i = 0; i < length(names); i++) {
+		let s = cfg[names[i]];
+		if (filterSeq != null && (s.sequence == null ? '' : '' + s.sequence) != filterSeq) continue;
+		push(out, names[i]);
+	}
+	for (let i = 1; i < length(out); i++) {
+		let cur = out[i];
+		let j = i - 1;
+		while (j >= 0) {
+			let a = cfg[out[j]], b = cfg[cur];
+			let aseq = a.sequence == null ? '' : '' + a.sequence;
+			let bseq = b.sequence == null ? '' : '' + b.sequence;
+			let ao = a.order == null || a.order == '' ? 10 : int(a.order);
+			let bo = b.order == null || b.order == '' ? 10 : int(b.order);
+			let ai = a['.index'] == null ? 999999 : int(a['.index']);
+			let bi = b['.index'] == null ? 999999 : int(b['.index']);
+			let before = aseq < bseq || (aseq == bseq && (ao < bo || (ao == bo && ai <= bi)));
+			if (before) break;
+			out[j + 1] = out[j];
+			j--;
+		}
+		out[j + 1] = cur;
+	}
+	return out;
+}
+
+function m_sequence_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let out = [];
+	let names = section_names(cfg, 'sequence');
+	for (let i = 0; i < length(names); i++) {
+		let s = cfg[names[i]];
+		let steps = [];
+		let snames = order_steps(cfg, names[i]);
+		for (let j = 0; j < length(snames); j++) push(steps, step_obj(snames[j], cfg[snames[j]]));
+		push(out, {
+			name: names[i],
+			enabled: s.enabled == null ? true : lib.to_bool(s.enabled),
+			auto: s.auto == null ? false : lib.to_bool(s.auto),
+			description: s.description == null ? '' : '' + s.description,
+			steps: steps
+		});
+	}
+	return { ok: true, sequences: out };
+}
+
+function m_sequence_add(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag');
+	let opts = arg(req, 'options', {});
+	if (opts == null) opts = {};
+	if (type(opts) != 'object') return mkerr('options must be an object');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	return mutate(req, function(cand) {
+		new_section(cand, name, 'sequence');
+		let e = set_options(cand, name, 'sequence', opts);
+		if (e != null) return e;
+		return { data: { name: name } };
+	});
+}
+
+function m_sequence_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'sequence') return "sequence not found: '" + name + "'";
+		return set_options(cand, name, 'sequence', opts);
+	});
+}
+
+function m_sequence_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'sequence') return "sequence not found: '" + name + "'";
+		let removed = [];
+		for (let k in cand) {
+			let x = cand[k];
+			if (type(x) == 'object' && x['.type'] == 'step' && (x.sequence == null ? '' : '' + x.sequence) == name) push(removed, k);
+		}
+		for (let i = 0; i < length(removed); i++) delete cand[removed[i]];
+		delete cand[name];
+		return { data: { name: name, removed_steps: removed } };
+	});
+}
+
+function m_sequence_effective(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let seq = arg(req, 'sequence', null);
+	if (seq != null && seq != '') {
+		if (cfg[seq] == null || cfg[seq]['.type'] != 'sequence') return mkerr("sequence not found: '" + seq + "'");
+	}
+	let b = lib.build(cfg);
+	return { ok: b.ok, errors: b.errors, warnings: b.warnings, effective: b.effective, summary: b.summary };
+}
+
+function m_step_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let seq = arg(req, 'sequence', null);
+	if (seq == '') seq = null;
+	let out = [];
+	let names = order_steps(cfg, seq);
+	for (let i = 0; i < length(names); i++) push(out, step_obj(names[i], cfg[names[i]]));
+	return { ok: true, steps: out };
+}
+
+function m_step_add(req) {
+	let sequence = arg(req, 'sequence', null);
+	let exec = arg(req, 'exec', null);
+	if (type(sequence) != 'string' || sequence == '') return mkerr('sequence is required');
+	if (type(exec) != 'string' || trim(exec) == '') return mkerr('exec is required');
+	let name = arg(req, 'name', null);
+	if (name != null && name != '' && !valid_tag(name)) return mkerr('name must be a valid tag');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (name != null && name != '' && cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	return mutate(req, function(cand) {
+		let sname = name;
+		if (sname == null || sname == '') {
+			let n = 1;
+			while (cand['step_' + n] != null) n++;
+			sname = 'step_' + n;
+		}
+		let order = arg(req, 'order', null);
+		if (order == null) order = max_step_order(cand, sequence) + 10;
+		let opts = { sequence: sequence, order: '' + int(order), exec: trim(exec) };
+		let matches = arg(req, 'matches', null);
+		if (matches != null) {
+			if (type(matches) != 'array') return 'matches must be an array';
+			opts.matches = matches;
+		}
+		let enabled = arg(req, 'enabled', null);
+		if (enabled != null) opts.enabled = enabled === true || enabled === '1';
+		let description = arg(req, 'description', null);
+		if (description != null) opts.description = '' + description;
+		new_section(cand, sname, 'step');
+		let e = set_options(cand, sname, 'step', opts);
+		if (e != null) return e;
+		return { data: { name: sname, order: int(order) } };
+	});
+}
+
+function m_step_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'step') return "step not found: '" + name + "'";
+		return set_options(cand, name, 'step', opts);
+	});
+}
+
+function m_step_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'step') return "step not found: '" + name + "'";
+		delete cand[name];
+		return null;
+	});
+}
+
+function m_step_move(req) {
+	let name = arg(req, 'name', null);
+	let dir = arg(req, 'direction', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (dir != 'up' && dir != 'down') return mkerr('direction must be up or down');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'step') return "step not found: '" + name + "'";
+		let seq = s.sequence == null ? '' : '' + s.sequence;
+		let names = order_steps(cand, seq);
+		let idx = -1;
+		for (let i = 0; i < length(names); i++) if (names[i] == name) idx = i;
+		if (idx < 0) return 'step not found in its sequence';
+		let j = dir == 'up' ? idx - 1 : idx + 1;
+		if (j < 0 || j >= length(names)) return dir == 'up' ? 'step is already first' : 'step is already last';
+		let a = cand[names[idx]], b = cand[names[j]];
+		let ao = a.order == null || a.order == '' ? 10 : int(a.order);
+		let bo = b.order == null || b.order == '' ? 10 : int(b.order);
+		a.order = '' + bo;
+		b.order = '' + ao;
+		if (ao == bo) {
+			let ai = a['.index'], bi = b['.index'];
+			a['.index'] = bi == null ? 0 : bi;
+			b['.index'] = ai == null ? 0 : ai;
+		}
+		return { data: { name: name, order: bo, swapped_with: names[j] } };
+	});
+}
+
+// ---------- listener / fallback / hosts handlers ----------
+
+function m_listener_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let out = [];
+	let names = section_names(cfg, 'listener');
+	for (let i = 0; i < length(names); i++) {
+		let s = strip_meta(cfg[names[i]], false);
+		s.name = names[i];
+		if (s.enabled == null) s.enabled = true; else s.enabled = lib.to_bool(s.enabled);
+		push(out, s);
+	}
+	return { ok: true, listeners: out };
+}
+
+function m_listener_add(req) {
+	let name = arg(req, 'name', null);
+	if (name != null && name != '' && !valid_tag(name)) return mkerr('name must be a valid tag');
+	let protocol = arg(req, 'protocol', null);
+	if (protocol != 'udp' && protocol != 'tcp' && protocol != 'dot' && protocol != 'doh' && protocol != 'doq') return mkerr('protocol must be udp, tcp, dot, doh or doq');
+	let listen = arg(req, 'listen', null);
+	if (type(listen) != 'string' || !lib.valid_ip(listen)) return mkerr('listen must be an IP address');
+	let port = arg(req, 'port', null);
+	if (type(port) != 'int' || port < 1 || port > 65535) return mkerr('port must be an integer between 1 and 65535');
+	let entry = arg(req, 'entry', null);
+	if (!valid_tag(entry)) return mkerr('entry must be a valid tag');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (name != null && name != '' && cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	let opts = { protocol: protocol, listen: listen, port: port, entry: entry };
+	let cert = arg(req, 'cert', null); if (cert != null) opts.cert = '' + cert;
+	let key = arg(req, 'key', null); if (key != null) opts.key = '' + key;
+	let path = arg(req, 'path', null); if (path != null) opts.path = '' + path;
+	let hdr = arg(req, 'src_ip_header', null); if (hdr != null) opts.src_ip_header = '' + hdr;
+	let idle = arg(req, 'idle_timeout', null); if (idle != null) opts.idle_timeout = '' + int(idle);
+	let enabled = arg(req, 'enabled', null); if (enabled != null) opts.enabled = enabled === true || enabled === '1';
+	let description = arg(req, 'description', null); if (description != null) opts.description = '' + description;
+	return mutate(req, function(cand) {
+		let sname = name;
+		if (sname == null || sname == '') {
+			let n = 1;
+			while (cand['listener_' + n] != null) n++;
+			sname = 'listener_' + n;
+		}
+		new_section(cand, sname, 'listener');
+		let e = set_options(cand, sname, 'listener', opts);
+		if (e != null) return e;
+		return { data: { name: sname } };
+	});
+}
+
+function m_listener_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'listener') return "listener not found: '" + name + "'";
+		return set_options(cand, name, 'listener', opts);
+	});
+}
+
+function m_listener_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'listener') return "listener not found: '" + name + "'";
+		delete cand[name];
+		return null;
+	});
+}
+
+function m_fallback_list(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let out = [];
+	let names = section_names(cfg, 'fallback');
+	for (let i = 0; i < length(names); i++) {
+		let s = strip_meta(cfg[names[i]], false);
+		s.name = names[i];
+		if (s.enabled == null) s.enabled = true; else s.enabled = lib.to_bool(s.enabled);
+		push(out, s);
+	}
+	return { ok: true, fallbacks: out };
+}
+
+function m_fallback_add(req) {
+	let name = arg(req, 'name', null);
+	if (!valid_tag(name)) return mkerr('name must be a valid tag');
+	let opts = arg(req, 'options', null);
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	if (type(opts.primary) != 'string' || !valid_tag(opts.primary)) return mkerr('options.primary is required and must be a valid tag');
+	if (type(opts.secondary) != 'string' || !valid_tag(opts.secondary)) return mkerr('options.secondary is required and must be a valid tag');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	if (cfg0[name] != null) return mkerr("section name already exists: '" + name + "'");
+	return mutate(req, function(cand) {
+		new_section(cand, name, 'fallback');
+		let e = set_options(cand, name, 'fallback', opts);
+		if (e != null) return e;
+		return { data: { name: name } };
+	});
+}
+
+function m_fallback_update(req) {
+	let name = arg(req, 'name', null);
+	let opts = arg(req, 'options', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'fallback') return "fallback not found: '" + name + "'";
+		return set_options(cand, name, 'fallback', opts);
+	});
+}
+
+function m_fallback_delete(req) {
+	let name = arg(req, 'name', null);
+	if (type(name) != 'string' || name == '') return mkerr('name is required');
+	return mutate(req, function(cand) {
+		let s = cand[name];
+		if (s == null || s['.type'] != 'fallback') return "fallback not found: '" + name + "'";
+		delete cand[name];
+		return null;
+	});
+}
+
+function m_hosts_update(req) {
+	let opts = arg(req, 'options', null);
+	if (type(opts) != 'object' || opts == null) return mkerr('options must be an object');
+	return mutate(req, function(cand) {
+		let hname = first_section(cand, 'hosts');
+		if (hname == null) {
+			if (cand['hosts'] != null) return "section name 'hosts' is used by another type";
+			hname = 'hosts';
+			new_section(cand, hname, 'hosts');
+		}
+		return set_options(cand, hname, 'hosts', opts);
+	});
+}
+
+// ---------- geo data handlers / geo 数据方法 ----------
+
+function geo_validate_url(u) {
+	if (type(u) != 'string') return false;
+	let s = trim(u);
+	if (length(s) == 0 || length(s) > 1024) return false;
+	return match(s, /^https?:\/\/[^ \t\r\n"'<>]+$/) != null;
+}
+
+function geo_download(kind, url, ts) {
+	let target = geo_source_path(kind);
+	if (!ensure_dir(GEO_ROOT) || !ensure_dir(GEO_SOURCE_DIR)) return { ok: false, error: 'failed to create geo directories' };
+	let tmp = GEO_SOURCE_DIR + '/.' + kind + '.tmp-' + time();
+	let r = run_argv([curl_bin(), '-fsSL', '--connect-timeout', '10', '--max-time', '60', '-o', tmp, url]);
+	if (r.code != 0 || !exists(tmp)) {
+		if (exists(tmp)) unlink(tmp);
+		return { ok: false, error: 'download failed (curl exit ' + r.code + ')' };
+	}
+	let lr = geo_list_source(tmp, kind);
+	if (!lr.ok) {
+		unlink(tmp);
+		return { ok: false, error: 'downloaded file is not valid ' + kind + ' data: ' + lr.error };
+	}
+	if (length(lr.categories) == 0) {
+		unlink(tmp);
+		return { ok: false, error: 'downloaded ' + kind + ' file contains no categories' };
+	}
+	let backup = null;
+	if (exists(target)) backup = backup_file_ts(target, 'geo-' + kind, '.dat', ts == null ? now_ts() : ts);
+	if (rename(tmp, target) != true) {
+		unlink(tmp);
+		return { ok: false, error: 'failed to replace ' + target };
+	}
+	chmod(target, 0o644);
+	return { ok: true, size: lr.size, categories_count: length(lr.categories), backup: backup };
+}
+
+function m_geo_status(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let go = geo_options(cfg);
+	let st = geo_state_read();
+	let kinds = {};
+	let names = ['geosite', 'geoip'];
+	for (let i = 0; i < length(names); i++) {
+		let k = names[i];
+		let src = geo_source_path(k);
+		let info = {
+			installed: exists(src), path: src, size: null, valid: false,
+			categories: [], categories_count: 0, error: null,
+			updated: st.updated[k] == null ? null : st.updated[k],
+			extracted: [], extracted_files: []
+		};
+		if (info.installed) {
+			try { let s = stat(src); if (s != null && s.size != null) info.size = int(s.size); } catch (e) {}
+			let lr = geo_list_source(src, k);
+			if (lr.ok) {
+				info.valid = true;
+				info.categories = lr.categories;
+				info.categories_count = length(lr.categories);
+			} else info.error = lr.error;
+		} else info.error = 'source data not installed';
+		if (st.extracted[k] != null) {
+			for (let cat in st.extracted[k]) push(info.extracted, { category: cat, file: st.extracted[k][cat].file, lines: st.extracted[k][cat].lines, ts: st.extracted[k][cat].ts });
+		}
+		let edir = GEO_ROOT + '/' + k;
+		if (exists(edir)) {
+			let files = lsdir(edir);
+			if (files != null) {
+				for (let j = 0; j < length(files); j++) {
+					let fn = '' + files[j];
+					if (match(fn, /\.txt$/) == null) continue;
+					let sz = null;
+					try { let fsx = stat(edir + '/' + fn); if (fsx != null) sz = int(fsx.size); } catch (e) {}
+					push(info.extracted_files, { name: fn, size: sz });
+				}
+			}
+		}
+		kinds[k] = info;
+	}
+	let cronPresent = false;
+	let cronText = read_text(CRON_FILE);
+	if (cronText != null) {
+		let inside = false;
+		let lines = split(cronText, '\n');
+		for (let i = 0; i < length(lines); i++) {
+			let t = safe_trim(lines[i]);
+			if (t == CRON_BEGIN) { inside = true; continue; }
+			if (t == CRON_END) { inside = false; continue; }
+			if (inside && index(lines[i], 'geo_update') >= 0) cronPresent = true;
+		}
+	}
+	return {
+		ok: true,
+		settings: {
+			enabled: lib.to_bool(go.enabled),
+			geosite_url: go.geosite_url, geoip_url: go.geoip_url,
+			auto_update: lib.to_bool(go.auto_update), auto_time: go.auto_time, auto_days: go.auto_days
+		},
+		scheduled: { enabled: lib.to_bool(go.auto_update), cron_present: cronPresent, time: go.auto_time, days: go.auto_days },
+		kinds: kinds
+	};
+}
+
+function m_geo_update(req) {
+	let kind = arg(req, 'kind', 'all');
+	if (kind == null || kind == '') kind = 'all';
+	if (kind != 'all' && kind != 'geosite' && kind != 'geoip') return mkerr('kind must be all, geosite or geoip');
+	let urlArg = arg(req, 'url', null);
+	if (urlArg == null) urlArg = '';
+	if (type(urlArg) != 'string') return mkerr('url must be a string');
+	let cats = arg(req, 'categories', null);
+	if (cats != null) {
+		if (type(cats) != 'array') return mkerr('categories must be an array');
+		if (kind == 'all') return mkerr('categories requires kind geosite or geoip');
+		for (let ci = 0; ci < length(cats); ci++) {
+			if (type(cats[ci]) != 'string' || trim(cats[ci]) == '') return mkerr('categories must be a non-empty array of category names');
+		}
+	}
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let go = geo_options(cfg);
+	let st = geo_state_read();
+	let kinds = kind == 'all' ? ['geosite', 'geoip'] : [kind];
+	let results = [];
+	let failed = false;
+	for (let i = 0; i < length(kinds); i++) {
+		let k = kinds[i];
+		let url = urlArg != '' ? urlArg : (k == 'geosite' ? go.geosite_url : go.geoip_url);
+		if (!geo_validate_url(url)) {
+			push(results, { kind: k, ok: false, error: 'invalid download URL (http/https only)' });
+			failed = true;
+			continue;
+		}
+		let dl = geo_download(k, url, null);
+		if (!dl.ok) {
+			push(results, { kind: k, ok: false, error: dl.error });
+			failed = true;
+			continue;
+		}
+		st.updated[k] = { ts: now_ts(), size: dl.size, categories_count: dl.categories_count, url: url, backup: dl.backup };
+		let extractList = [];
+		if (cats != null) extractList = cats;
+		else if (st.extracted[k] != null) {
+			for (let c in st.extracted[k]) push(extractList, c);
+		}
+		let exOut = [];
+		for (let j = 0; j < length(extractList); j++) {
+			let r = extract_geo_category(k, '' + extractList[j], null);
+			if (r.ok) {
+				geo_record_extract(st, k, r.category, r.file, r.lines);
+				push(exOut, { category: r.category, ok: true, file: r.file, lines: r.lines });
+			} else {
+				push(exOut, { category: '' + extractList[j], ok: false, error: r.error });
+				failed = true;
+			}
+		}
+		push(results, { kind: k, ok: true, size: dl.size, categories_count: dl.categories_count, backup: dl.backup, extracted: exOut });
+	}
+	geo_state_write(st);
+	return { ok: !failed, results: results, updated: st.updated };
+}
+
+function m_geo_extract(req) {
+	let kind = arg(req, 'kind', null);
+	let category = arg(req, 'category', null);
+	if (kind != 'geosite' && kind != 'geoip') return mkerr('kind must be geosite or geoip');
+	if (type(category) != 'string' || trim(category) == '') return mkerr('category is required');
+	let r = extract_geo_category(kind, trim(category), null);
+	if (!r.ok) return mkerr(r.error);
+	let st = geo_state_read();
+	geo_record_extract(st, kind, r.category, r.file, r.lines);
+	geo_state_write(st);
+	return { ok: true, kind: kind, category: r.category, file: r.file, lines: r.lines };
+}
+
+function m_geo_rollback(req) {
+	let kind = arg(req, 'kind', null);
+	if (kind != 'geosite' && kind != 'geoip') return mkerr('kind must be geosite or geoip');
+	let names = list_backups('geo-' + kind, '.dat');
+	if (length(names) == 0) return mkerr('no geo data backups found for ' + kind);
+	let target = arg(req, 'backup', null);
+	let bname = null;
+	if (target != null && target != '') {
+		if (!safe_backup_name(target)) return mkerr('invalid backup name');
+		for (let i = 0; i < length(names); i++) if (names[i] == target) bname = target;
+		if (bname == null) return mkerr('backup not found: ' + target);
+	} else bname = names[0];
+	let src = BACKUP_DIR + '/' + bname;
+	let lr = geo_list_source(src, kind);
+	if (!lr.ok) return mkerr('backup is not valid ' + kind + ' data: ' + lr.error);
+	if (!ensure_dir(GEO_SOURCE_DIR)) return mkerr('failed to create ' + GEO_SOURCE_DIR);
+	let tmp = GEO_SOURCE_DIR + '/.' + kind + '.rollback-' + time();
+	let cp = run_argv(['/bin/cp', src, tmp]);
+	if (cp.code != 0 || !exists(tmp)) { if (exists(tmp)) unlink(tmp); return mkerr('failed to copy backup into place'); }
+	let dst = geo_source_path(kind);
+	if (rename(tmp, dst) != true) { unlink(tmp); return mkerr('failed to replace ' + dst); }
+	chmod(dst, 0o644);
+	let st = geo_state_read();
+	st.updated[kind] = { ts: now_ts(), size: lr.size, categories_count: length(lr.categories), url: 'backup:' + bname, backup: bname };
+	geo_state_write(st);
+	return { ok: true, kind: kind, restored: bname, size: lr.size, categories_count: length(lr.categories) };
+}
+
+function normalize_geo_time(v) {
+	if (type(v) != 'string' || match(trim(v), /^[0-9]{1,2}:[0-9]{2}$/) == null) return null;
+	let p = split(trim(v), ':');
+	let h = int(p[0]), m = int(p[1]);
+	if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+	return sprintf('%02d:%02d', h, m);
+}
+
+// Rewrite only the marked block in /etc/crontabs/root; other cron entries are preserved.
+function cron_write_geo(enabled, line) {
+	if (!ensure_dir('/etc/crontabs')) return 'failed to create /etc/crontabs';
+	let text = read_text(CRON_FILE);
+	if (text == null) text = '';
+	let lines = split(text, '\n');
+	let out = [];
+	let skipping = false;
+	for (let i = 0; i < length(lines); i++) {
+		let t = safe_trim(lines[i]);
+		if (t == CRON_BEGIN) { skipping = true; continue; }
+		if (t == CRON_END) { skipping = false; continue; }
+		if (!skipping) push(out, lines[i]);
+	}
+	while (length(out) > 0 && safe_trim(out[length(out) - 1]) == '') pop(out);
+	if (enabled) {
+		push(out, CRON_BEGIN);
+		push(out, line);
+		push(out, CRON_END);
+	}
+	let content = length(out) == 0 ? '' : join('\n', out) + '\n';
+	if (!write_atomic(CRON_FILE, content, 0o600)) return 'failed to write ' + CRON_FILE;
+	if (exists('/etc/init.d/cron')) run_argv(['/etc/init.d/cron', 'reload']);
+	return null;
+}
+
+function m_geo_schedule_apply(req) {
+	let enabled = arg(req, 'enabled', null);
+	if (enabled != null && type(enabled) != 'bool') return mkerr('enabled must be a boolean');
+	let timeArg = arg(req, 'auto_time', null);
+	let daysArg = arg(req, 'auto_days', null);
+	if (daysArg != null && daysArg != 'daily' && daysArg != 'weekly') return mkerr("auto_days must be 'daily' or 'weekly'");
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let go = geo_options(cfg);
+	if (enabled == null) enabled = lib.to_bool(go.auto_update);
+	if (timeArg == null) timeArg = go.auto_time;
+	let t = normalize_geo_time(timeArg);
+	if (t == null) return mkerr('auto_time must be HH:MM (24-hour)');
+	if (daysArg == null) daysArg = go.auto_days;
+	let gname0 = first_section(cfg, 'geo');
+	if (gname0 == null && cfg['geo'] != null) return mkerr("section name 'geo' is used by another type");
+	let resm = mutate({ args: {} }, function(cand) {
+		let gname = first_section(cand, 'geo');
+		if (gname == null) {
+			gname = 'geo';
+			new_section(cand, gname, 'geo');
+		}
+		let e = set_options(cand, gname, 'geo', { auto_update: enabled, auto_time: t, auto_days: daysArg });
+		if (e != null) return e;
+		return null;
+	});
+	if (!resm.ok) return resm;
+	let line = null;
+	if (enabled) {
+		let hp = split(t, ':');
+		line = int(hp[1]) + ' ' + int(hp[0]) + ' * * ' + (daysArg == 'weekly' ? '0' : '*') + " ubus call mosdns geo_update '{\"kind\":\"all\"}' # " + CRON_LINE_TAG;
+	}
+	let cw = cron_write_geo(enabled, line);
+	if (cw != null) return { ok: false, error: cw, uci_saved: true, uci_backup: resm.uci_backup };
+	let st = geo_state_read();
+	st.schedule = { enabled: enabled, time: t, days: daysArg, updated_at: now_ts() };
+	geo_state_write(st);
+	return { ok: true, enabled: enabled, auto_time: t, auto_days: daysArg, cron_line: line, uci_backup: resm.uci_backup };
+}
+
+// ---------- cache handlers / 缓存方法 ----------
+
+function m_cache_stats(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let b = lib.build(cfg);
+	let res = {
+		ok: true, available: false, error: null,
+		configured: b.summary == null ? null : b.summary.cache,
+		cache: null, qps: null, total_queries: null, avg_latency_ms: null,
+		forwards: null, collectors: null, upstreams: null
+	};
+	if (!b.ok) {
+		res.error = 'configuration is invalid: ' + join('; ', b.errors);
+		res.configured = null;
+		return res;
+	}
+	let mf = metrics_fetch(cfg);
+	if (!mf.ok) {
+		res.error = mf.error + ' (is mosdns running and api_listen configured?)';
+		return res;
+	}
+	let d = mf.data;
+	res.available = true;
+	res.cache = d.cache;
+	res.qps = d.qps;
+	res.total_queries = d.total_queries;
+	res.avg_latency_ms = d.avg_latency_ms;
+	res.forwards = d.forwards;
+	res.collectors = d.collectors;
+	res.upstreams = d.upstream_list;
+	return res;
+}
+
+function m_cache_flush(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let b = lib.build(cfg);
+	if (!b.ok) return mkerr('configuration is invalid: ' + join('; ', b.errors));
+	if (b.summary == null || b.summary.cache == null || b.summary.cache.enabled !== true) return mkerr('cache is not enabled in the generated configuration');
+	let r = fetch_http(cfg, '/plugins/__cache/flush', 3);
+	if (!r.ok) return mkerr('cache flush failed: ' + r.error + ' (is the mosdns API listening?)');
+	return { ok: true, flushed: true, output: safe_trim(r.output) };
+}
+
+// ---------- log handlers / 日志方法 ----------
+
+function read_tail_text(path) {
+	let c = read_text(path);
+	if (c == null) return '';
+	if (length(c) > MAX_READ_BYTES) c = substr(c, length(c) - MAX_READ_BYTES);
+	return c;
+}
+
+function collect_log_lines(cfg, type_, filter, level) {
+	let path = main_log_path(cfg);
+	if (path == null) return { error: 'log_file is empty: mosdns logs to stdout, no log file to read' };
+	if (!exists(path)) return { path: path, exists: false, matched: [], total_lines: 0 };
+	let lvl = (level == null || level == '') ? null : lc('' + level);
+	let f = (filter == null) ? '' : lc('' + filter);
+	let content = read_tail_text(path);
+	let lines = split(content, '\n');
+	let matched = [];
+	for (let i = 0; i < length(lines); i++) {
+		let l = lines[i];
+		if (l == '') continue;
+		if (type_ == 'query' && index(l, 'query summary') < 0) continue;
+		if (f != '' && index(lc(l), f) < 0) continue;
+		if (lvl != null) {
+			let mm = match(l, /(^|[ \t])(DEBUG|INFO|WARN|ERROR)([ \t]|$)/);
+			if (mm == null || lc(mm[2]) != lvl) continue;
+		}
+		push(matched, redact_text(l));
+	}
+	return { path: path, exists: true, matched: matched, total_lines: length(lines) };
+}
+
+function m_log_read(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let type_ = arg(req, 'type', 'service');
+	if (type_ == null || type_ == '') type_ = 'service';
+	if (type_ != 'query' && type_ != 'service') return mkerr("type must be 'query' or 'service'");
+	let lines = arg(req, 'lines', 200);
+	if (type(lines) != 'int' || lines < 1) lines = 200;
+	if (lines > 2000) lines = 2000;
+	let filter = arg(req, 'filter', null);
+	if (filter != null && type(filter) != 'string') return mkerr('filter must be a string');
+	let level = arg(req, 'level', null);
+	if (level != null && level != '' && !list_contains(['debug', 'info', 'warn', 'error'], lc('' + level))) return mkerr('level must be debug, info, warn or error');
+	let c = collect_log_lines(cfg, type_, filter, level);
+	if (c.error != null) return mkerr(c.error);
+	if (!c.exists) return { ok: true, type: type_, path: c.path, exists: false, lines: [], matched_lines: 0, returned: 0, total_lines: 0 };
+	let start = length(c.matched) - lines;
+	if (start < 0) start = 0;
+	let out = [];
+	for (let i = start; i < length(c.matched); i++) push(out, c.matched[i]);
+	return {
+		ok: true, type: type_, path: c.path, exists: true, lines: out,
+		matched_lines: length(c.matched), returned: length(out), total_lines: c.total_lines
+	};
+}
+
+function m_log_export(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let type_ = arg(req, 'type', 'service');
+	if (type_ == null || type_ == '') type_ = 'service';
+	if (type_ != 'query' && type_ != 'service') return mkerr("type must be 'query' or 'service'");
+	let filter = arg(req, 'filter', null);
+	if (filter != null && type(filter) != 'string') return mkerr('filter must be a string');
+	let level = arg(req, 'level', null);
+	if (level != null && level != '' && !list_contains(['debug', 'info', 'warn', 'error'], lc('' + level))) return mkerr('level must be debug, info, warn or error');
+	let c = collect_log_lines(cfg, type_, filter, level);
+	if (c.error != null) return mkerr(c.error);
+	if (!c.exists) return { ok: true, content: '', lines: 0, truncated: false, redacted: true, type: type_, filename: 'mosdns-' + type_ + '-' + now_ts() + '.log' };
+	let content = join('\n', c.matched);
+	let truncated = false;
+	if (length(content) > MAX_EXPORT_BYTES) {
+		content = substr(content, length(content) - MAX_EXPORT_BYTES);
+		truncated = true;
+	}
+	if (content != '') content += '\n';
+	return { ok: true, content: content, lines: length(c.matched), truncated: truncated, redacted: true, type: type_, filename: 'mosdns-' + type_ + '-' + now_ts() + '.log' };
+}
+
+function m_log_clear(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let type_ = arg(req, 'type', 'all');
+	if (type_ == null || type_ == '') type_ = 'all';
+	if (type_ != 'all' && type_ != 'service' && type_ != 'query') return mkerr("type must be 'all', 'service' or 'query'");
+	let path = main_log_path(cfg);
+	if (path == null) return mkerr('log_file is empty: mosdns logs to stdout');
+	if (!exists(path)) return { ok: true, cleared_bytes: 0, type: type_, path: path, note: 'log file does not exist' };
+	let before = read_text(path);
+	let bytes = before == null ? 0 : length(before);
+	let content = '';
+	if (type_ == 'query' && before != null) {
+		let lines = split(before, '\n');
+		let keep = [];
+		for (let i = 0; i < length(lines); i++) if (index(lines[i], 'query summary') < 0) push(keep, lines[i]);
+		while (length(keep) > 0 && keep[length(keep) - 1] == '') pop(keep);
+		content = length(keep) == 0 ? '' : join('\n', keep) + '\n';
+	}
+	if (!write_atomic(path, content, 0o644)) return mkerr('failed to write ' + path);
+	return { ok: true, cleared_bytes: bytes, type: type_, path: path };
+}
+
+// ---------- service handlers / 服务控制 ----------
+
+function m_service_action(req) {
+	let action = arg(req, 'action', null);
+	if (!list_contains(['start', 'stop', 'restart', 'reload'], action)) return mkerr('action must be start, stop, restart or reload');
+	if (!exists(INIT_SCRIPT)) return mkerr('init script not found: ' + INIT_SCRIPT);
+	let r = run_argv([INIT_SCRIPT, action]);
+	return { ok: r.code == 0, action: action, exit_code: r.code, output: safe_trim(r.output), service: service_status() };
+}
+
+function m_service_autostart(req) {
+	let enabled = arg(req, 'enabled', null);
+	if (type(enabled) != 'bool') return mkerr('enabled must be a boolean');
+	if (!exists(INIT_SCRIPT)) return mkerr('init script not found: ' + INIT_SCRIPT);
+	let action = enabled ? 'enable' : 'disable';
+	let r = run_argv([INIT_SCRIPT, action]);
+	return { ok: r.code == 0, enabled: service_status().enabled, action: action, exit_code: r.code, output: safe_trim(r.output) };
+}
+
+function m_service_status(req) {
+	let cfg = read_cfg();
+	let res = { ok: true, service: service_status(), dnsmasq: dnsmasq_status(cfg), config: null };
+	if (cfg == null) return res;
+	let b = lib.build(cfg);
+	let deployed = read_text(CONFIG_YAML);
+	res.config = { valid: b.ok, errors: b.errors, warnings: b.warnings, deployed: deployed != null && deployed == b.yaml };
+	return res;
+}
+
+// ---------- core update handlers / 核心升级 ----------
+
+function core_section(cfg) {
+	return first_section(cfg, 'core');
+}
+
+function core_settings(cfg) {
+	let def = lib.default_core_options();
+	let name = core_section(cfg);
+	if (name == null) return def;
+	let sec = cfg[name];
+	if (sec.version_url != null && '' + sec.version_url != '') def.version_url = '' + sec.version_url;
+	let urls = lib.list_of(sec.update_urls);
+	if (length(urls) > 0) {
+		let out = [];
+		for (let i = 0; i < length(urls); i++) {
+			let u = safe_trim(urls[i]);
+			if (u != '') push(out, u);
+		}
+		if (length(out) > 0) def.update_urls = out;
+	}
+	return def;
+}
+
+function core_uname_machine() {
+	let bin = exists('/bin/uname') ? '/bin/uname' : (exists('/usr/bin/uname') ? '/usr/bin/uname' : 'uname');
+	let r = run_argv([bin, '-m']);
+	if (r.code != 0) return '';
+	return safe_trim(r.output);
+}
+
+function core_local_version() {
+	let raw = mosdns_version();
+	return { raw: raw, version: raw == '' ? null : lib.normalize_core_version(raw), binary: exists(MOSDNS_BIN) };
+}
+
+function core_latest_version(settings, arch) {
+	if (!lib.valid_core_version_url(settings.version_url)) return { ok: false, error: 'invalid core version check URL' };
+	let url = lib.core_url_expand(settings.version_url, arch, '');
+	if (index(url, '$') >= 0 || index(url, '{') >= 0 || index(url, '}') >= 0) return { ok: false, error: 'core version check URL contains unsupported placeholders' };
+	let args = [curl_bin(), '-fsSIL', '--connect-timeout', '5', '--max-time', '8', '--max-redirs', '10', '-o', '/dev/null', '-w', '%{url_effective}', url];
+	let r = run_argv(args);
+	if (r.code != 0) {
+		// Some mirrors do not support HEAD; fall back to a bounded GET.
+		r = run_argv([curl_bin(), '-fsSL', '--connect-timeout', '5', '--max-time', '8', '--max-redirs', '10', '-o', '/dev/null', '-w', '%{url_effective}', url]);
+		if (r.code != 0) return { ok: false, error: 'latest core version check failed (curl exit ' + r.code + ')' };
+	}
+	let eff = safe_trim(r.output);
+	let v = lib.normalize_core_version(eff);
+	if (v == null) return { ok: false, error: 'latest core version not found in server response' };
+	return { ok: true, version: v };
+}
+
+function core_pid_alive(pid) {
+	if (pid == null) return false;
+	let p = int(pid);
+	if (p == null || p <= 0) return false;
+	return exists('/proc/' + p);
+}
+
+function core_status_obj() {
+	let st = null;
+	if (exists(CORE_STATUS_FILE)) {
+		let raw = read_text(CORE_STATUS_FILE);
+		if (raw != null) {
+			try {
+				let o = json(raw);
+				if (type(o) == 'object' && o != null) st = o;
+			} catch (e) {}
+		}
+	}
+	if (st == null) return { ok: true, state: 'idle', running: false, error: '', local: '', target: '', arch: '', backup: '', progress: '', rolled_back: false, started_at: 0, finished_at: 0 };
+	let state = st.state == null ? 'idle' : '' + st.state;
+	let runningStates = { starting: 1, downloading: 1, verifying: 1, installing: 1, restarting: 1 };
+	let running = runningStates[state] == 1;
+	let pid = st.pid == null ? 0 : int(st.pid);
+	if (pid == null) pid = 0;
+	if (running) {
+		if (pid > 0) {
+			running = core_pid_alive(pid);
+		} else {
+			// Worker has not reported its pid yet; allow a short startup window.
+			let started = st.started_at == null ? 0 : int(st.started_at);
+			running = (time() - started) < 15;
+		}
+		if (!running) {
+			// Mark a dead worker as failed so the UI cannot stay in a spinning state.
+			st.state = 'failed';
+			st.error = st.error == null || st.error == '' ? 'core update worker exited unexpectedly' : st.error;
+			st.finished_at = st.finished_at == null || int(st.finished_at) == 0 ? time() : st.finished_at;
+			st.pid = 0;
+			write_atomic(CORE_STATUS_FILE, sprintf('%J', st), 0o600);
+			if (exists(CORE_LOCK_DIR)) rmdir(CORE_LOCK_DIR);
+			state = 'failed';
+		}
+	}
+	return {
+		ok: true, state: state, running: running,
+		error: st.error == null ? '' : redact_text('' + st.error),
+		local: st.local == null ? '' : '' + st.local,
+		target: st.target == null ? '' : '' + st.target,
+		arch: st.arch == null ? '' : '' + st.arch,
+		backup: st.backup == null ? '' : '' + st.backup,
+		progress: st.progress == null ? '' : '' + st.progress,
+		rolled_back: st.rolled_back === true,
+		started_at: st.started_at == null ? 0 : int(st.started_at),
+		finished_at: st.finished_at == null ? 0 : int(st.finished_at)
+	};
+}
+
+function core_unzip_bin() {
+	if (exists('/usr/bin/unzip')) return '/usr/bin/unzip';
+	if (exists('/bin/unzip')) return '/bin/unzip';
+	return 'unzip';
+}
+
+function core_command_exists(name) {
+	let r = run_shell_script('command -v "$1" >/dev/null 2>&1', [name]);
+	return r.code == 0;
+}
+
+function core_unlock() {
+	if (exists(CORE_REQUEST_FILE)) unlink(CORE_REQUEST_FILE);
+	if (exists(CORE_LOCK_DIR)) rmdir(CORE_LOCK_DIR);
+}
+
+function m_core_status(req) {
+	let res = core_status_obj();
+	res.worker = exists(CORE_JOB);
+	res.curl = core_command_exists(curl_bin());
+	res.unzip = core_command_exists(core_unzip_bin());
+	let raw = safe_trim(core_uname_machine());
+	res.arch = raw == '' ? '' : (lib.core_asset_arch(raw) == null ? '' : lib.core_asset_arch(raw));
+	return res;
+}
+
+function m_core_check(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let rawMachine = core_uname_machine();
+	let arch = lib.core_asset_arch(rawMachine);
+	if (arch == null) return { ok: false, error: 'unsupported CPU architecture: ' + (rawMachine == '' ? 'unknown' : rawMachine) };
+	let local = core_local_version();
+	if (local.version == null) return { ok: false, error: 'unable to determine the installed mosdns version', arch: arch, binary: local.binary };
+	let settings = core_settings(cfg);
+	let latest = core_latest_version(settings, arch);
+	if (!latest.ok) return { ok: false, error: latest.error, arch: arch, local: local.version };
+	let cmp = lib.compare_core_versions(latest.version, local.version);
+	return {
+		ok: true, local: local.version, local_raw: local.raw, online: latest.version,
+		update_available: cmp != null && cmp > 0, arch: arch, checked_at: time()
+	};
+}
+
+function m_core_update(req) {
+	let cfg = read_cfg();
+	if (cfg == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let cur = core_status_obj();
+	if (cur.running) return mkerr('a core update is already in progress');
+	if (exists(CORE_LOCK_DIR)) {
+		let ls = stat(CORE_LOCK_DIR);
+		let age = (ls != null && ls.mtime != null) ? time() - int(ls.mtime) : 0;
+		if (age < 300) return mkerr('a core update is already in progress');
+		rmdir(CORE_LOCK_DIR);
+	}
+	if (mkdir(CORE_LOCK_DIR) != true) return mkerr('a core update is already in progress');
+	if (!exists(CORE_JOB)) { core_unlock(); return { ok: false, error: 'core update worker not found: ' + CORE_JOB }; }
+	let curl = curl_bin();
+	if (!core_command_exists(curl)) { core_unlock(); return { ok: false, error: 'curl is required for core updates (install curl)' }; }
+	if (!core_command_exists(core_unzip_bin())) { core_unlock(); return { ok: false, error: 'unzip is required for core updates (install unzip)' }; }
+	let rawMachine = core_uname_machine();
+	let arch = lib.core_asset_arch(rawMachine);
+	if (arch == null) { core_unlock(); return { ok: false, error: 'unsupported CPU architecture: ' + (rawMachine == '' ? 'unknown' : rawMachine) }; }
+	let local = core_local_version();
+	if (local.version == null) { core_unlock(); return { ok: false, error: 'unable to determine the installed mosdns version' }; }
+	let settings = core_settings(cfg);
+	if (!lib.valid_core_version_url(settings.version_url)) { core_unlock(); return { ok: false, error: 'invalid core version check URL' }; }
+	if (length(settings.update_urls) == 0 || length(settings.update_urls) > 8) { core_unlock(); return { ok: false, error: 'invalid core update URL list (1-8 entries)' }; }
+	let latest = core_latest_version(settings, arch);
+	if (!latest.ok) { core_unlock(); return { ok: false, error: latest.error, arch: arch, local: local.version }; }
+	let cmp = lib.compare_core_versions(latest.version, local.version);
+	if (cmp == null || cmp <= 0) {
+		write_atomic(CORE_STATUS_FILE, sprintf('%J', { state: 'idle', local: local.version, target: latest.version, arch: arch, started_at: time(), finished_at: time(), backup: '', error: '', progress: '', rolled_back: false, pid: 0 }), 0o600);
+		core_unlock();
+		return { ok: true, up_to_date: true, local: local.version, online: latest.version, arch: arch };
+	}
+	let urls = [];
+	for (let i = 0; i < length(settings.update_urls); i++) {
+		let u = lib.core_url_expand(settings.update_urls[i], arch, latest.version);
+		if (index(u, '$') >= 0 || index(u, '{') >= 0 || index(u, '}') >= 0 || !lib.valid_core_url_template(u)) {
+			core_unlock();
+			return { ok: false, error: 'invalid expanded core download URL #' + (i + 1) };
+		}
+		push(urls, u);
+	}
+	let reqObj = { target: latest.version, local: local.version, arch: arch, urls: urls, ts: time() };
+	if (!write_atomic(CORE_REQUEST_FILE, sprintf('%J', reqObj), 0o600)) {
+		core_unlock();
+		return mkerr('failed to write the core update request file');
+	}
+	let initStatus = { state: 'starting', local: local.version, target: latest.version, arch: arch, started_at: time(), finished_at: 0, backup: '', error: '', progress: '', rolled_back: false, pid: 0 };
+	if (!write_atomic(CORE_STATUS_FILE, sprintf('%J', initStatus), 0o600)) {
+		core_unlock();
+		return mkerr('failed to write the core update status file');
+	}
+	let ucodeBin = exists('/usr/bin/ucode') ? '/usr/bin/ucode' : 'ucode';
+	let spawn = run_shell_script('exec "$1" "$2" </dev/null >/dev/null 2>&1 &', [ucodeBin, CORE_JOB]);
+	if (spawn.code != 0) {
+		initStatus.state = 'failed';
+		initStatus.error = 'failed to start core update worker';
+		initStatus.finished_at = time();
+		write_atomic(CORE_STATUS_FILE, sprintf('%J', initStatus), 0o600);
+		core_unlock();
+		return mkerr('failed to start core update worker');
+	}
+	sleep(100);
+	return { ok: true, started: true, local: local.version, online: latest.version, target: latest.version, arch: arch, status: core_status_obj() };
+}
+
+function m_core_config_update(req) {
+	let vurl = arg(req, 'version_url', null);
+	let urls = arg(req, 'update_urls', null);
+	if (type(vurl) != 'string' || vurl == '') return mkerr('version_url is required');
+	if (type(urls) != 'array') return mkerr('update_urls must be an array');
+	let cfg0 = read_cfg();
+	if (cfg0 == null) return mkerr('UCI configuration /etc/config/mosdns is missing or unreadable');
+	let wrapped = { args: { apply: false } };
+	let r = mutate(wrapped, function(cand) {
+		let name = core_section(cand);
+		if (name == null) {
+			name = cand.core == null ? 'core' : gen_name(cand, 'core');
+			new_section(cand, name, 'core');
+		}
+		return set_options(cand, name, 'core', { version_url: vurl, update_urls: urls });
+	});
+	if (!r.ok) return r;
+	r.core_settings = core_settings(read_cfg());
+	return r;
+}
+
+// ---------- method table / ubus 方法导出 ----------
+// NOTE: every method that can be reached by a confirm-marked MCP tool declares
+// an optional 'approval' string because mcpd forwards the approval id to ubus.
+// 所有可能被 MCP confirm 规则命中的方法都声明可选的 approval 参数。
+
+return { 'mosdns': {
+	status: { args: {}, call: m_status },
+	version: { args: {}, call: m_version },
+	config_get: { args: {}, call: m_config_get },
+	config_yaml: { args: {}, call: m_config_yaml },
+	config_validate: { args: { config: {} }, call: m_config_validate },
+	config_update: { args: { section: '', options: {}, apply: true, approval: '' }, call: m_config_update },
+	config_apply: { args: { restart: true, approval: '' }, call: m_config_apply },
+	config_rollback: { args: { backup: '', approval: '' }, call: m_config_rollback },
+	config_replace: { args: { config: {}, apply: true, approval: '' }, call: m_config_replace },
+	backups_list: { args: {}, call: m_backups_list },
+	upstream_list: { args: {}, call: m_upstream_list },
+	upstream_add: { args: { name: '', options: {}, servers: [], apply: true, approval: '' }, call: m_upstream_add },
+	upstream_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_upstream_update },
+	upstream_delete: { args: { name: '', apply: true, approval: '' }, call: m_upstream_delete },
+	upstream_server_add: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_upstream_server_add },
+	upstream_server_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_upstream_server_update },
+	upstream_server_delete: { args: { name: '', apply: true, approval: '' }, call: m_upstream_server_delete },
+	upstream_test: { args: { group: '', domain: '', timeout: 0 }, call: m_upstream_test },
+	dns_query: { args: { name: '', server: '', port: 0, protocol: '', type: '', timeout: 0 }, call: m_dns_query },
+	rule_list: { args: {}, call: m_rule_list },
+	rule_add: { args: { name: '', kind: '', exps: [], files: [], enabled: true, description: '', apply: true, approval: '' }, call: m_rule_add },
+	rule_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_rule_update },
+	rule_delete: { args: { name: '', apply: true, approval: '' }, call: m_rule_delete },
+	rule_add_items: { args: { name: '', items: [], apply: true, approval: '' }, call: m_rule_add_items },
+	rule_remove_items: { args: { name: '', items: [], apply: true, approval: '' }, call: m_rule_remove_items },
+	rule_import: { args: { name: '', content: '', mode: '', kind: '', description: '', apply: true, approval: '' }, call: m_rule_import },
+	rule_preset_list: { args: {}, call: m_rule_preset_list },
+	rule_preset_apply: { args: { preset: '', sequence: '', domestic: '', overseas: '', apply: true, approval: '' }, call: m_rule_preset_apply },
+	rule_from_geo: { args: { name: '', kind: '', category: '', description: '', apply: true, approval: '' }, call: m_rule_from_geo },
+	sequence_list: { args: {}, call: m_sequence_list },
+	sequence_add: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_sequence_add },
+	sequence_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_sequence_update },
+	sequence_delete: { args: { name: '', apply: true, approval: '' }, call: m_sequence_delete },
+	sequence_effective: { args: { sequence: '' }, call: m_sequence_effective },
+	step_list: { args: { sequence: '' }, call: m_step_list },
+	step_add: { args: { sequence: '', exec: '', name: '', order: 0, matches: [], enabled: true, description: '', apply: true, approval: '' }, call: m_step_add },
+	step_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_step_update },
+	step_delete: { args: { name: '', apply: true, approval: '' }, call: m_step_delete },
+	step_move: { args: { name: '', direction: '', apply: true, approval: '' }, call: m_step_move },
+	listener_list: { args: {}, call: m_listener_list },
+	listener_add: { args: { name: '', protocol: '', listen: '', port: 0, entry: '', cert: '', key: '', path: '', src_ip_header: '', idle_timeout: 0, enabled: true, description: '', apply: true, approval: '' }, call: m_listener_add },
+	listener_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_listener_update },
+	listener_delete: { args: { name: '', apply: true, approval: '' }, call: m_listener_delete },
+	fallback_list: { args: {}, call: m_fallback_list },
+	fallback_add: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_fallback_add },
+	fallback_update: { args: { name: '', options: {}, apply: true, approval: '' }, call: m_fallback_update },
+	fallback_delete: { args: { name: '', apply: true, approval: '' }, call: m_fallback_delete },
+	hosts_update: { args: { options: {}, apply: true, approval: '' }, call: m_hosts_update },
+	geo_status: { args: {}, call: m_geo_status },
+	geo_update: { args: { kind: '', url: '', categories: [], approval: '' }, call: m_geo_update },
+	geo_extract: { args: { kind: '', category: '', approval: '' }, call: m_geo_extract },
+	geo_rollback: { args: { kind: '', backup: '', approval: '' }, call: m_geo_rollback },
+	geo_schedule_apply: { args: { enabled: true, auto_time: '', auto_days: '', approval: '' }, call: m_geo_schedule_apply },
+	cache_stats: { args: {}, call: m_cache_stats },
+	cache_flush: { args: { approval: '' }, call: m_cache_flush },
+	log_read: { args: { type: '', lines: 0, filter: '', level: '' }, call: m_log_read },
+	log_export: { args: { type: '', filter: '', level: '' }, call: m_log_export },
+	log_clear: { args: { type: '', approval: '' }, call: m_log_clear },
+	service_status: { args: {}, call: m_service_status },
+	service_action: { args: { action: '', approval: '' }, call: m_service_action },
+	service_autostart: { args: { enabled: true, approval: '' }, call: m_service_autostart },
+	mcp_status: { args: {}, call: m_mcp_status },
+	mcp_set_enabled: { args: { enabled: true, approval: '' }, call: m_mcp_set_enabled },
+	core_status: { args: {}, call: m_core_status },
+	core_check: { args: {}, call: m_core_check },
+	core_update: { args: { approval: '' }, call: m_core_update },
+	core_config_update: { args: { version_url: '', update_urls: [], approval: '' }, call: m_core_config_update }
+} };
